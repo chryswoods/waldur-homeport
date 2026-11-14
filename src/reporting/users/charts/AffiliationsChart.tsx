@@ -1,3 +1,4 @@
+import { escape } from 'lodash-es';
 import { FC, useCallback, useMemo, useState } from 'react';
 import { Card, Col, Row } from 'react-bootstrap';
 import {
@@ -350,7 +351,7 @@ export const AffiliationsChart: FC<AffiliationsChartProps> = ({
                   const param = params[0];
                   const percent =
                     total > 0 ? ((param.value / total) * 100).toFixed(1) : 0;
-                  return `${param.name}: ${param.value.toLocaleString()} (${percent}%)`;
+                  return `${escape(param.name)}: ${param.value.toLocaleString()} (${percent}%)`;
                 }}
               />
             )}
