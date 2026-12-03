@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { DateTime } from 'luxon';
-import { FC, ReactNode } from 'react';
+import { FC, ReactNode, useMemo } from 'react';
 import { Col } from 'react-bootstrap';
 import { type RemoteProject } from 'waldur-js-client';
 
@@ -10,6 +10,11 @@ import { formatDate } from '@/core/dateUtils';
 import { Link } from '@/core/Link';
 import { Panel } from '@/core/Panel';
 import { translate } from '@/i18n';
+import { barFromProfile, barView } from '@/openportal/spend-profile/spendBar';
+import {
+  SpendProfileBarChart,
+  SpendProfileSummary,
+} from '@/openportal/spend-profile/SpendProfileBar';
 import { awardTerms } from '@/openportal/spendProfile';
 
 import {
@@ -22,7 +27,6 @@ import {
 
 import { RemoteProjectStateField } from './RemoteProjectStateField';
 import { remoteProjectUsageQuery } from './remoteProjectUsage';
-import { SpendProfileTable } from './SpendProfileTable';
 
 interface Props {
   remoteProjects: RemoteProject[];
@@ -73,6 +77,17 @@ const RemoteProjectCard: FC<{
   const unit = allocationUnit(rp.allocation_string);
 
   const { data: usageData } = useQuery(remoteProjectUsageQuery(rp.uuid));
+
+  // The award's spend profile, when it has one, splits the bar into its
+  // periods. Only the total used is known here, so it fills from the left.
+  const spendModel = useMemo(
+    () =>
+      rp.spend_profile?.length > 0 && usageData !== undefined
+        ? barFromProfile(rp.spend_profile, awardTerms(rp), usageData)
+        : null,
+    [rp, usageData],
+  );
+  const hasSpendBar = Boolean(spendModel && barView(spendModel));
 
   const mailtoHref = customerEmail
     ? `mailto:${customerEmail}?subject=${encodeURIComponent(
@@ -151,13 +166,17 @@ const RemoteProjectCard: FC<{
                     {unit ? ` ${unit}` : ''}
                   </span>
                 </div>
-                <UsageProgressBar
-                  percent={usagePercent(
-                    usageData,
-                    rp.allocation_string,
-                    rp.current_allocation,
-                  )}
-                />
+                {hasSpendBar ? (
+                  <SpendProfileBarChart model={spendModel} />
+                ) : (
+                  <UsageProgressBar
+                    percent={usagePercent(
+                      usageData,
+                      rp.allocation_string,
+                      rp.current_allocation,
+                    )}
+                  />
+                )}
               </div>
             )}
             {rp.identifier && (
@@ -197,14 +216,11 @@ const RemoteProjectCard: FC<{
           )}
         </div>
 
-        {rp.spend_profile?.length > 0 && (
-          <div className="mt-4" data-testid="card-spend-profile">
-            <div className="fw-semibold mb-2">{translate('Spend profile')}</div>
-            <SpendProfileTable
-              entries={rp.spend_profile}
-              awardEnd={awardTerms(rp).end}
-              units={awardTerms(rp).units}
-              scope={`card-${rp.uuid}`}
+        {spendModel && (
+          <div className="mt-4">
+            <SpendProfileSummary
+              model={spendModel}
+              contact={{ email: customerEmail }}
             />
           </div>
         )}

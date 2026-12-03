@@ -1,5 +1,5 @@
 import classNames from 'classnames';
-import { FC } from 'react';
+import { FC, useMemo } from 'react';
 import { Col } from 'react-bootstrap';
 import { type ManagedProject, type Project } from 'waldur-js-client';
 
@@ -16,7 +16,11 @@ import {
   UsageProgressBar,
   usageTextClass,
 } from '../allocationUsage';
-import { SpendNow } from '../spend-profile/SpendProgress';
+import { barFromProgress, barView } from '../spend-profile/spendBar';
+import {
+  SpendProfileBarChart,
+  SpendProfileSummary,
+} from '../spend-profile/SpendProfileBar';
 import { useProjectAccountingSummary } from '../useProjectAccountingSummary';
 
 import { embargoedUntil } from './utils';
@@ -48,6 +52,16 @@ const ManagedProjectCard: FC<{ mp: ManagedProject; project: Project }> = ({
   // figure but nothing to measure it against.
   const allocationCredits = accounting?.allocation_credits ?? null;
   const showAccounting = Boolean(accounting?.has_award);
+  // The award's spend profile, when it has one: the bar is split into its
+  // periods, and a sentence says what the current one asks for.
+  const spendModel = useMemo(
+    () =>
+      accounting?.spend_profile
+        ? barFromProgress(accounting.spend_profile)
+        : null,
+    [accounting?.spend_profile],
+  );
+  const hasSpendBar = Boolean(spendModel && barView(spendModel));
 
   return (
     <Col md={6} sm={12} className="mb-5">
@@ -92,27 +106,33 @@ const ManagedProjectCard: FC<{ mp: ManagedProject; project: Project }> = ({
                 >
                   {defaultCurrency(accounting.usage_credits)}
                 </div>
-                {allocationCredits !== null && (
-                  <>
-                    <UsageProgressBar
-                      percent={percentOf(
-                        accounting.usage_credits,
-                        allocationCredits,
+                {hasSpendBar ? (
+                  <SpendProfileBarChart model={spendModel} />
+                ) : (
+                  allocationCredits !== null && (
+                    <>
+                      <UsageProgressBar
+                        percent={percentOf(
+                          accounting.usage_credits,
+                          allocationCredits,
+                        )}
+                      />
+                      {accounting.remaining_credits !== null && (
+                        <div className="fs-8 text-muted mt-1">
+                          {translate('{amount} remaining', {
+                            amount: defaultCurrency(
+                              accounting.remaining_credits,
+                            ),
+                          })}
+                        </div>
                       )}
-                    />
-                    {accounting.remaining_credits !== null && (
-                      <div className="fs-8 text-muted mt-1">
-                        {translate('{amount} remaining', {
-                          amount: defaultCurrency(accounting.remaining_credits),
-                        })}
-                      </div>
-                    )}
-                  </>
+                    </>
+                  )
                 )}
               </div>
             )}
-            {showAccounting && (
-              <SpendNow progress={accounting?.spend_profile} />
+            {showAccounting && spendModel && (
+              <SpendProfileSummary model={spendModel} contact={{ awardUrl }} />
             )}
             {embargo && (
               <AlertItem
