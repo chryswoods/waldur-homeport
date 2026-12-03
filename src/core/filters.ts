@@ -119,9 +119,25 @@ export const syncFiltersToURL = (form: any) => {
     // makes ui-router's decode match ours (see formatParam's own
     // .replaceAll('+', ' ') above for the same fix on the read side).
     const serialized = searchParams.toString().replace(/\+/g, '%20');
+    // Setting the URL starts a transition of its own. One started while the
+    // user's navigation is still running collides with it: the address bar
+    // ends up at the destination while the views stay on this page, and every
+    // later click is stuck the same way until a reload. A table mounting or
+    // seeding its filters as the user leaves its page did exactly that. So the
+    // URL is left alone mid-navigation, and when it would not change.
+    if (router.globals.transition) {
+      return;
+    }
     const currentRouterPath = router.urlService.path();
     const newRelativePathQuery =
       currentRouterPath + (serialized ? '?' + serialized : '');
+    const currentSearch = window.location.search.replace(/^\?/, '');
+    if (
+      currentSearch === serialized ||
+      currentSearch.replace(/\+/g, '%20') === serialized
+    ) {
+      return;
+    }
     router.urlService.url(newRelativePathQuery);
   }
 };

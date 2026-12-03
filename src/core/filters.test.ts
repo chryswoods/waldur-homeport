@@ -299,6 +299,26 @@ describe('filters', () => {
   });
 
   describe('syncFiltersToURL', () => {
+    it('leaves the URL alone while a navigation is running', () => {
+      (router.globals as any).transition = {};
+      try {
+        syncFiltersToURL({ name: 'test' });
+        expect(router.urlService.url).not.toHaveBeenCalled();
+      } finally {
+        delete (router.globals as any).transition;
+      }
+    });
+
+    it('does not set a URL that would not change', () => {
+      Object.defineProperty(window, 'location', {
+        value: { search: '?name=My%20Org', pathname: '/test/' },
+        writable: true,
+      });
+      syncFiltersToURL({ name: 'My Org' });
+      syncFiltersToURL({ other: null });
+      expect(router.urlService.url).not.toHaveBeenCalled();
+    });
+
     it('does nothing when form is null', () => {
       syncFiltersToURL(null);
 

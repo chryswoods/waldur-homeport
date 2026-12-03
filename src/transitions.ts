@@ -18,6 +18,7 @@ import { MarketplaceFeatures } from './FeaturesEnums';
 import { translate } from './i18n';
 import { ModalService } from './modal/actions';
 import { isDescendantOf } from './navigation/useTabs';
+import { checkViewsShow } from './navigation/viewSyncCheck';
 import { router } from './router';
 import { NotifyService } from './store/notify';
 import {
@@ -366,6 +367,11 @@ export function attachTransitions() {
     if (isResumableState(transition.to().name)) {
       clearBlockedNavigation();
     }
+  });
+
+  // Diagnostic: catch a page left behind by a navigation (see viewSyncCheck).
+  router.transitionService.onSuccess({}, (transition) => {
+    checkViewsShow(transition.to().name);
   });
 
   router.transitionService.onSuccess({}, () => {
