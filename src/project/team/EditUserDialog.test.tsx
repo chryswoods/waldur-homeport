@@ -93,6 +93,15 @@ describe('EditUserDialog (Project)', () => {
     expect(screen.getByText('Role expires on')).toBeInTheDocument();
   });
 
+  it('says the expiry is optional and removes the member on that date', () => {
+    renderDialog();
+    expect(
+      screen.getByText(
+        'Optional. Leave blank to keep this person on the project until it ends. If you set a date, they will be removed from the project on that date, even if the project is still running.',
+      ),
+    ).toBeInTheDocument();
+  });
+
   it('changes the role in one step, keeping the old expiry', async () => {
     const user = userEvent.setup();
     vi.mocked(projectsChangeUserRole).mockResolvedValue({} as any);

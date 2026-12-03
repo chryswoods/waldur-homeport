@@ -13,7 +13,10 @@ import { useManagedMutation } from '@/modal/useManagedMutation';
 import { getExistingRoleFeedback } from '@/permissions/existingRoles';
 import { Role } from '@/permissions/types';
 import { useExistingRoles } from '@/permissions/useExistingRoles';
-import { ExpirationTimeGroup } from '@/project/team/ExpirationTimeGroup';
+import {
+  ExpirationTimeGroup,
+  projectRoleExpiryHelp,
+} from '@/project/team/ExpirationTimeGroup';
 import {
   getOnlyOneProjectManagerTooltip,
   isProjectManagerSelectionBlocked,
@@ -144,7 +147,10 @@ const AddProjectUserDialogFormBody: FC<{
             ) : (
               <FieldWarning error={existingRoleFeedback.message} />
             ))}
-          <ExpirationTimeGroup disabled={updateMutation.isPending} />
+          <ExpirationTimeGroup
+            disabled={updateMutation.isPending}
+            description={projectRoleExpiryHelp()}
+          />
         </div>
       </ModalDialog>
     </form>

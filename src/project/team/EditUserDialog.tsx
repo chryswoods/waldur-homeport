@@ -17,7 +17,10 @@ import { GenericPermission, Role } from '@/permissions/types';
 import { getHeldRole } from '@/permissions/utils';
 import { useProject } from '@/workspace/hooks';
 
-import { ExpirationTimeGroup } from './ExpirationTimeGroup';
+import {
+  ExpirationTimeGroup,
+  projectRoleExpiryHelp,
+} from './ExpirationTimeGroup';
 import {
   getOnlyOneProjectManagerTooltip,
   isProjectManagerSelectionBlocked,
@@ -133,7 +136,10 @@ const EditUserDialogFormBody: FC<{
       >
         <UserGroup permission={permission} />
         <RoleGroup types={['project']} scope={{ customerId }} />
-        <ExpirationTimeGroup disabled={submitting} />
+        <ExpirationTimeGroup
+          disabled={submitting}
+          description={projectRoleExpiryHelp()}
+        />
       </ModalDialog>
     </form>
   );

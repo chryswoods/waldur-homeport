@@ -98,6 +98,9 @@ describe('AddUserDialog', () => {
     expect(screen.getByText('Add role')).toBeInTheDocument();
     expect(screen.getByText('Role')).toBeInTheDocument();
     expect(screen.getByText('Role expires on')).toBeInTheDocument();
+    expect(
+      screen.getByText(/Leave blank to keep this person on the project/),
+    ).toBeInTheDocument();
   });
 
   it('shows staff-only checkbox when user is staff', () => {

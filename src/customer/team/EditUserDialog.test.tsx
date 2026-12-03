@@ -103,6 +103,10 @@ describe('EditUserDialog (Customer)', () => {
     renderDialog();
 
     expect(screen.getByText('Role expires on')).toBeInTheDocument();
+    // An organisation role: no project wording.
+    expect(
+      screen.queryByText(/removed from the project/),
+    ).not.toBeInTheDocument();
   });
 
   it('changes the role in one step, keeping the old expiry', async () => {

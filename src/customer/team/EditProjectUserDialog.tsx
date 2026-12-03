@@ -16,7 +16,10 @@ import { useManagedMutation } from '@/modal/useManagedMutation';
 import { changedExpiry } from '@/permissions/roleChange';
 import { type Role } from '@/permissions/types';
 import { getHeldRole } from '@/permissions/utils';
-import { ExpirationTimeGroup } from '@/project/team/ExpirationTimeGroup';
+import {
+  ExpirationTimeGroup,
+  projectRoleExpiryHelp,
+} from '@/project/team/ExpirationTimeGroup';
 import {
   getOnlyOneProjectManagerTooltip,
   isProjectManagerSelectionBlocked,
@@ -137,7 +140,10 @@ const EditProjectUserDialogFormBody: FC<{
             types={['project']}
             scope={{ customerId: customer?.uuid }}
           />
-          <ExpirationTimeGroup disabled={submitting} />
+          <ExpirationTimeGroup
+            disabled={submitting}
+            description={projectRoleExpiryHelp()}
+          />
         </div>
       </ModalDialog>
     </form>

@@ -47,7 +47,10 @@ import { Project, User } from '@/workspace/types';
 import { useProjectEmailPolicy } from '../useProjectEmailPolicy';
 
 import { DomainRestrictionNotice } from './DomainRestrictionNotice';
-import { ExpirationTimeGroup } from './ExpirationTimeGroup';
+import {
+  ExpirationTimeGroup,
+  projectRoleExpiryHelp,
+} from './ExpirationTimeGroup';
 import {
   getOnlyOneProjectManagerTooltip,
   isOnlyOneProjectManagerEnabled,
@@ -536,7 +539,7 @@ const AddUserDialogForm: FC<AddUserDialogFormProps> = ({
         {level === 'customer' && values.role?.content_type === 'project' && (
           <OrganizationProjectSelectField />
         )}
-        <ExpirationTimeGroup />
+        <ExpirationTimeGroup description={projectRoleExpiryHelp()} />
       </ModalDialog>
     </form>
   );
