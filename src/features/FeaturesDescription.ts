@@ -245,6 +245,10 @@ export const FeaturesDescription: FeatureSection[] = [
     description: translate('Project workspace'),
     items: [
       {
+        key: 'allow_end_date_change_requests',
+        description: translate('Allow project members who cannot change a project\'s end date to request a change for its organisation owners to approve. Off: new requests are refused and HomePort does not offer them; requests made already can still be approved, rejected or cancelled.'),
+      },
+      {
         key: 'enforce_allowed_domains',
         description: translate('Enforce allowed-domain restrictions from OpenPortal AwardDetails when adding or inviting users to a project.'),
       },

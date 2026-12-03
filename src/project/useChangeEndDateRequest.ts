@@ -1,6 +1,8 @@
 import { useCallback, useMemo } from 'react';
 import { Project } from 'waldur-js-client';
 
+import { isFeatureVisible } from '@/features/connect';
+import { ProjectFeatures } from '@/FeaturesEnums';
 import { useModal } from '@/modal/actions';
 import { PermissionEnum } from '@/permissions/enums';
 import { hasPermission } from '@/permissions/hasPermission';
@@ -11,7 +13,8 @@ import { ChangeEndDateRequestFlowDialog } from './ChangeEndDateRequestFlowDialog
 
 /**
  * Same visibility and dialog as {@link ChangeEndDateAction}: project member
- * without UPDATE_PROJECT can request an end date change.
+ * without UPDATE_PROJECT can request an end date change, where the site
+ * allows requests.
  */
 export function useChangeEndDateRequest(project: Project, refetch: () => void) {
   const user = useUser();
@@ -35,7 +38,12 @@ export function useChangeEndDateRequest(project: Project, refetch: () => void) {
     [user, project.uuid],
   );
 
-  const showRequest = !hasUpdatePermission && isMember;
+  // A site may turn requests off: the backend then refuses new ones, so
+  // they are not offered. Those who may edit the end date are unaffected.
+  const showRequest =
+    !hasUpdatePermission &&
+    isMember &&
+    isFeatureVisible(ProjectFeatures.allow_end_date_change_requests);
 
   const open = useCallback(() => {
     openDialog(ChangeEndDateRequestFlowDialog, {
