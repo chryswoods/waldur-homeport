@@ -31,8 +31,7 @@ const message = (overrides: Partial<ReportingMessage>): ReportingMessage => ({
   answer: '',
   status: 'done',
   progress: '',
-  // Unread by the page. The schema types this JSON list as an object.
-  new_files: {},
+  new_files: [],
   files: [],
   error_message: '',
   created: '2026-11-03T10:00:00Z',
