@@ -115,14 +115,15 @@ describe('SetSpendProfileDialog', () => {
     expect(rows()).toHaveLength(1);
   });
 
-  it('ends each period when the next starts, with running totals', () => {
+  it('gives each period its last day, before the next starts or the award ends', () => {
     renderDialog(project(PROFILE));
     const [ended, current, upcoming] = rows();
-    expect(within(ended).getByText(/Ends/)).toHaveTextContent(
-      formatDate('2026-07-01'),
+    expect(within(ended).getByText(/Last day/)).toHaveTextContent(
+      formatDate('2026-06-30'),
     );
-    expect(within(upcoming).getByText(/Ends/)).toHaveTextContent(
-      formatDate('2026-12-31'),
+    // The award ends on 2026-12-31: its last day is the 30th.
+    expect(within(upcoming).getByText(/Last day/)).toHaveTextContent(
+      formatDate('2026-12-30'),
     );
     expect(within(current).getByTestId('running-totals')).toHaveTextContent(
       'By then: at least 350 NHR, no cap',
@@ -137,7 +138,7 @@ describe('SetSpendProfileDialog', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Add period' }));
     const added = rows()[3];
     expect(removeButton(added)).toBeEnabled();
-    expect(within(added).getByText(/Ends/)).toBeInTheDocument();
+    expect(within(added).getByText(/Last day/)).toBeInTheDocument();
   });
 
   it('saves the profile sorted, with the award units', async () => {

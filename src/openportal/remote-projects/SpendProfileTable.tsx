@@ -6,6 +6,7 @@ import { Badge } from 'waldur-ui';
 import { formatDate } from '@/core/dateUtils';
 import { translate } from '@/i18n';
 import {
+  dayBefore,
   PeriodStatus,
   SpendPeriod,
   spendPeriods,
@@ -62,10 +63,15 @@ const PeriodsTable: FC<{ periods: SpendPeriod[] } & SpendProfileTableProps> = ({
           render: ({ row }) => <>{formatDate(row.from)}</>,
         },
         {
-          // Exclusive, like a project's end date: spending stops the day before.
-          title: translate('Ends'),
+          // The period's last day of spending, as mastermind's `to` is: the
+          // day before the next starts, or before the award's end date.
+          title: translate('To'),
           render: ({ row }) => (
-            <>{row.ends ? formatDate(row.ends) : renderFieldOrDash(null)}</>
+            <>
+              {row.ends
+                ? formatDate(dayBefore(row.ends))
+                : renderFieldOrDash(null)}
+            </>
           ),
         },
         {

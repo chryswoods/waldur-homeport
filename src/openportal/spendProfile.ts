@@ -307,11 +307,12 @@ export const patternError = (
   if (!window.start || !window.end) {
     return translate('The award has no end date to divide up to.');
   }
-  const days =
-    DateTime.fromISO(window.end, { zone: 'utc' }).diff(
-      DateTime.fromISO(window.start, { zone: 'utc' }),
-      'days',
-    ).days + 1;
+  // The end is exclusive, as an award's end date is: the usable days are
+  // start to end - 1.
+  const days = DateTime.fromISO(window.end, { zone: 'utc' }).diff(
+    DateTime.fromISO(window.start, { zone: 'utc' }),
+    'days',
+  ).days;
   if (days < count) {
     return translate('There are fewer days left than periods.');
   }
@@ -319,8 +320,10 @@ export const patternError = (
 };
 
 /**
- * Equal-length periods from `start` to `end`, each with the given share of
- * the award as its minimum and maximum, in the award's units.
+ * Equal-length periods over the usable days from `start` up to `end`, which
+ * is exclusive as an award's end date is, each with the given share of the
+ * award as its minimum and maximum, in the award's units. Mastermind divides
+ * a call's default the same way.
  */
 export const periodsFromPercentages = (
   pattern: PercentagePattern,
@@ -328,8 +331,10 @@ export const periodsFromPercentages = (
   awardTotal: number,
 ): Array<{ from: string; minimum: number | null; maximum: number | null }> => {
   const start = DateTime.fromISO(window.start, { zone: 'utc' });
-  const days =
-    DateTime.fromISO(window.end, { zone: 'utc' }).diff(start, 'days').days + 1;
+  const days = DateTime.fromISO(window.end, { zone: 'utc' }).diff(
+    start,
+    'days',
+  ).days;
   const amount = (list: number[], i: number) =>
     list.length ? round2((list[i] / 100) * awardTotal) : null;
   return Array.from({ length: pattern.count }, (_, i) => ({

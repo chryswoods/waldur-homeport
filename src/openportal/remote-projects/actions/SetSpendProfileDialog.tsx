@@ -250,10 +250,10 @@ export const SetSpendProfileDialog: FC<SetSpendProfileDialogProps> = ({
           const from = all[index]?.from;
           return all.some((other) => other.ended && other.from < from);
         };
-        // Divided up to the award's last usable day, the day before its end.
+        // Divided over the usable days, up to the award's (exclusive) end.
         const window = {
           start: patternStart,
-          end: award.end ? dayBefore(award.end) : null,
+          end: award.end,
         };
         const read = readPattern(values.pattern);
         const patternProblem = read.error ?? patternError(read.pattern, window);
@@ -285,7 +285,7 @@ export const SetSpendProfileDialog: FC<SetSpendProfileDialogProps> = ({
             <ModalDialog
               title={translate('Set spend profile')}
               subtitle={translate(
-                'Each period runs from its date until the next starts, the last until the award ends. As with end dates, the last day to spend in a period is the day before it ends. Leave an amount empty for no control.',
+                "Each period runs from its date to the day before the next starts; the last runs to the award's last day, the day before its end date. Leave an amount empty for no control.",
               )}
               footer={
                 <>
@@ -480,10 +480,10 @@ export const SetSpendProfileDialog: FC<SetSpendProfileDialogProps> = ({
                                 <PeriodStatusBadge status={shown.status} />
                                 <span>
                                   {shown.ends
-                                    ? translate('Ends {date}', {
-                                        date: formatDate(shown.ends),
+                                    ? translate('Last day {date}', {
+                                        date: formatDate(dayBefore(shown.ends)),
                                       })
-                                    : translate('Ends with the award')}
+                                    : translate('Runs until the award ends')}
                                 </span>
                                 <span data-testid="running-totals">
                                   {translate(

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  dayBefore,
   parsePercentages,
   patternError,
   percentagePattern,
@@ -138,6 +139,35 @@ describe('spend profiles from percentages', () => {
       { from: '2027-07-02', minimum: 3000, maximum: 3000 },
       { from: '2027-10-01', minimum: 4000, maximum: 4000 },
     ]);
+  });
+
+  it('divides only the usable days, as mastermind divides a call default', () => {
+    // An award ending 2027-12-31 is usable to the 30th: 364 days.
+    const filled = periodsFromPercentages(
+      { count: 4, minimums: [25, 25, 25, 25], maximums: [] },
+      YEAR,
+      10000,
+    );
+    expect(filled.map((p) => p.from)).toEqual([
+      '2027-01-01',
+      '2027-04-02',
+      '2027-07-02',
+      '2027-10-01',
+    ]);
+    const last = spendPeriods(filled, YEAR.end, '2027-01-01').at(-1);
+    expect(dayBefore(last.ends)).toBe('2027-12-30');
+  });
+
+  it('counts the usable days against the number of periods', () => {
+    // 2027-12-29 and 2027-12-30: two usable days.
+    const window = { start: '2027-12-29', end: '2027-12-31' };
+    const check = (count) =>
+      patternError(
+        { count, minimums: Array(count).fill(1), maximums: [] },
+        window,
+      );
+    expect(check(2)).toBeUndefined();
+    expect(check(3)).toBe('There are fewer days left than periods.');
   });
 
   it('leaves a control out when no percentages are given for it', () => {
