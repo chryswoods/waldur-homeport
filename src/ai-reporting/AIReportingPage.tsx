@@ -1,17 +1,14 @@
 import { PaperPlaneTiltIcon, PlusIcon } from '@phosphor-icons/react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { FC, useEffect, useRef, useState } from 'react';
+import type { ReportingMessage } from 'waldur-js-client';
 
 import { AlertItem, BaseButton } from 'waldur-ui';
 
 import { LoadingSpinnerSimple } from '@/core/LoadingSpinner';
 import { translate } from '@/i18n';
 
-import {
-  askReportingQuestion,
-  listReportingMessages,
-  ReportingMessage,
-} from './aiReportingApi';
+import { askReportingQuestion, listReportingMessages } from './aiReportingApi';
 import { AIReportingNav } from './AIReportingNav';
 import { MarkdownAnswer } from './MarkdownAnswer';
 import { ReportFiles } from './ReportFiles';

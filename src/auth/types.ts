@@ -147,9 +147,13 @@ interface CoreConfiguration {
   AI_ASSISTANT_ENABLED: boolean;
   AI_ASSISTANT_ENABLED_ROLES:
     'disabled' | 'staff' | 'staff_and_support' | 'all' | 'anonymous';
+  AI_REPORTING_ENABLED?: boolean;
   AI_REPORTING_ENABLED_ROLES:
     'disabled' | 'staff' | 'staff_and_support' | 'all';
   AI_REPORTING_FILE_RETENTION_DAYS: number;
+  AI_REPORTING_MESSAGE_RETENTION_DAYS?: number;
+  /** Comma- or space-separated domains. */
+  AI_REPORTING_LINK_DOMAINS?: string;
   MATRIX_ENABLED: boolean;
   MATRIX_EXTERNAL_LOGIN_METHOD?: MatrixExternalLoginMethod;
   SRAM_INTEGRATION_ENABLED?: boolean;

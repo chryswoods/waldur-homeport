@@ -11,9 +11,6 @@ import { AIReportingHistoryPage } from './AIReportingHistoryPage';
 import { openReportingSession } from './session';
 
 vi.mock('./AIReportingNav', () => ({ AIReportingNav: () => null }));
-vi.mock('./reportingSessionsApi', () => ({
-  fetchReportingSessions: vi.fn(),
-}));
 vi.mock('./session', () => ({ openReportingSession: vi.fn() }));
 
 // Table is stubbed out - this tests the page's wiring, not Table itself.

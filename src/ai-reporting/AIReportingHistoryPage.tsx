@@ -1,18 +1,19 @@
 import { useRouter } from '@uirouter/react';
 import { FC } from 'react';
+import {
+  aiReportingSessionsList,
+  type ReportingSession,
+} from 'waldur-js-client';
 
 import { formatDateTime } from '@/core/dateUtils';
 import { truncate } from '@/core/utils';
 import { translate } from '@/i18n';
+import { createFetcher } from '@/table/api';
 import Table from '@/table/Table';
 import { Column } from '@/table/types';
 import { useTable } from '@/table/useTable';
 
 import { AIReportingNav } from './AIReportingNav';
-import {
-  fetchReportingSessions,
-  ReportingSessionListItem,
-} from './reportingSessionsApi';
 import { openReportingSession } from './session';
 import { getAIReportingMessageRetentionDays } from './utils';
 
@@ -22,15 +23,15 @@ export const AIReportingHistoryPage: FC = () => {
   const router = useRouter();
   const retentionDays = getAIReportingMessageRetentionDays();
 
-  const tableProps = useTable<ReportingSessionListItem>({
+  const tableProps = useTable<ReportingSession>({
     table: 'aiReportingHistory',
-    fetchData: fetchReportingSessions,
+    fetchData: createFetcher(aiReportingSessionsList),
   });
 
-  const openSession = (row: ReportingSessionListItem) =>
+  const openSession = (row: ReportingSession) =>
     openReportingSession(row.uuid, (state) => router.stateService.go(state));
 
-  const columns: Column<ReportingSessionListItem>[] = [
+  const columns: Column<ReportingSession>[] = [
     {
       title: translate('Conversation'),
       // A button too, so a conversation can be opened from the keyboard.
@@ -69,7 +70,7 @@ export const AIReportingHistoryPage: FC = () => {
             )
           : translate('Conversations are deleted automatically after a while.')}
       </p>
-      <Table<ReportingSessionListItem>
+      <Table<ReportingSession>
         {...tableProps}
         columns={columns}
         title={translate('History')}

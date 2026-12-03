@@ -2,12 +2,9 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { ReportingMessage } from 'waldur-js-client';
 
-import {
-  askReportingQuestion,
-  listReportingMessages,
-  ReportingMessage,
-} from './aiReportingApi';
+import { askReportingQuestion, listReportingMessages } from './aiReportingApi';
 import { AIReportingPage } from './AIReportingPage';
 import { getActiveReportingSessionUuid } from './session';
 
@@ -34,7 +31,8 @@ const message = (overrides: Partial<ReportingMessage>): ReportingMessage => ({
   answer: '',
   status: 'done',
   progress: '',
-  new_files: [],
+  // Unread by the page. The schema types this JSON list as an object.
+  new_files: {},
   files: [],
   error_message: '',
   created: '2026-11-03T10:00:00Z',

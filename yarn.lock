@@ -19657,7 +19657,7 @@ __metadata:
     waldur-auth-core: "workspace:*"
     waldur-design-tokens: "workspace:*"
     waldur-i18n-runtime: "workspace:*"
-    waldur-js-client: "https://github.com/chryswoods/js-client.git#8.1.3-openportal.16"
+    waldur-js-client: "https://github.com/chryswoods/js-client.git#8.1.3-openportal.17"
     waldur-notifications: "workspace:*"
     waldur-runtime-config: "workspace:*"
     waldur-telemetry: "workspace:*"
@@ -19676,10 +19676,10 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"waldur-js-client@https://github.com/chryswoods/js-client.git#8.1.3-openportal.16":
-  version: 8.1.3-openportal.16
-  resolution: "waldur-js-client@https://github.com/chryswoods/js-client.git#commit=61445eb943ba071452b3bdd4e593a4e325783a10"
-  checksum: 10c0/bbe79e55b2740ddb9c838902b626920ee339c25f802871fc51619f4aea3dbfdb80e5eeb9cea1431f73344ff69a46104bbb5bf748e99718c7b1bba0c46979d8fa
+"waldur-js-client@https://github.com/chryswoods/js-client.git#8.1.3-openportal.17":
+  version: 8.1.3-openportal.17
+  resolution: "waldur-js-client@https://github.com/chryswoods/js-client.git#commit=b37a970adc206217e91b44415e7263b174d2e714"
+  checksum: 10c0/ec5df548458720e958384adf4b99ae209995cf8eadab17d640df143d7de2f77d35aea58ec0fdb76c47ea63f7b5a9803066f7b0ee315753ad622b0ea7fb610abb
   languageName: node
   linkType: hard
 

@@ -31,17 +31,10 @@ export const isAIReportingAllowedForUser = (
   }
 };
 
-// Settings that are public but not yet in the generated CoreConfiguration
-// type. Read them directly until waldur-js-client is regenerated.
-const unlistedSetting = (key: string): unknown =>
-  (
-    ENV.plugins?.WALDUR_CORE as unknown as Record<string, unknown> | undefined
-  )?.[key];
-
 /** Whether AI reporting is on and the current user may use it. Takes the
  * Redux state, so routes.ts and tabs.ts can use it as a permission check. */
 export const isAIReportingEnabledForUser = (state: RootState): boolean =>
-  unlistedSetting('AI_REPORTING_ENABLED') === true &&
+  ENV.plugins?.WALDUR_CORE?.AI_REPORTING_ENABLED === true &&
   isAIReportingAllowedForUser(state.workspace.user, getAIReportingMode());
 
 /** AI_REPORTING_FILE_RETENTION_DAYS from public configuration, or null if
@@ -53,14 +46,14 @@ export const getAIReportingFileRetentionDays = (): number | null => {
 
 /** Same as getAIReportingFileRetentionDays, for messages. */
 export const getAIReportingMessageRetentionDays = (): number | null => {
-  const days = unlistedSetting('AI_REPORTING_MESSAGE_RETENTION_DAYS');
+  const days = ENV.plugins?.WALDUR_CORE?.AI_REPORTING_MESSAGE_RETENTION_DAYS;
   return typeof days === 'number' && days >= 0 ? days : null;
 };
 
 /** AI_REPORTING_LINK_DOMAINS from public configuration, as lower-case
  * domains. Empty when unset. */
 export const getAIReportingLinkDomains = (): string[] => {
-  const value = unlistedSetting('AI_REPORTING_LINK_DOMAINS');
+  const value = ENV.plugins?.WALDUR_CORE?.AI_REPORTING_LINK_DOMAINS;
   if (typeof value !== 'string') return [];
   return value
     .split(/[\s,]+/)

@@ -1,11 +1,13 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSelector } from 'react-redux';
+import type {
+  HarnessConnection,
+  PatchedHarnessConnectionRequest,
+} from 'waldur-js-client';
 
 import { Badge } from 'waldur-ui';
 
 import {
-  HarnessConnection,
-  PatchedHarnessConnectionRequest,
   fetchHarnessConnection,
   updateHarnessConnection,
 } from '@/ai-reporting/harnessConnectionApi';

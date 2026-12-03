@@ -1,30 +1,18 @@
-import { client } from 'waldur-js-client/client.gen';
+import {
+  aiReportingHarnessConnectionPartialUpdate,
+  aiReportingHarnessConnectionRetrieve,
+  type PatchedHarnessConnectionRequest,
+} from 'waldur-js-client';
 
-// Mirrors ai_reporting's HarnessConnectionSerializer. Raw calls until
-// waldur-js-client includes this endpoint.
-export interface HarnessConnection {
-  base_url: string;
-  // The key itself is never returned, only whether one is stored.
-  signing_private_key_set: boolean;
-  modified: string;
-}
-
-export interface PatchedHarnessConnectionRequest {
-  base_url?: string;
-  // Omit to keep the stored key; send an empty string to clear it.
-  signing_private_key?: string;
-}
-
-/** GET /api/ai-reporting-harness-connection/ */
+/** The harness connection; the key itself is never returned, only whether
+ * one is stored. */
 export const fetchHarnessConnection = () =>
-  client
-    .get({ url: '/api/ai-reporting-harness-connection/' })
-    .then((response) => response.data as HarnessConnection);
+  aiReportingHarnessConnectionRetrieve().then((response) => response.data);
 
-/** PATCH /api/ai-reporting-harness-connection/ */
+/** Omit `signing_private_key` to keep the stored key; send '' to clear it. */
 export const updateHarnessConnection = (
   body: PatchedHarnessConnectionRequest,
 ) =>
-  client
-    .patch({ url: '/api/ai-reporting-harness-connection/', body })
-    .then((response) => response.data as HarnessConnection);
+  aiReportingHarnessConnectionPartialUpdate({ body }).then(
+    (response) => response.data,
+  );

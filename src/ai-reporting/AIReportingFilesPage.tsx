@@ -1,10 +1,12 @@
 import { useRouter } from '@uirouter/react';
 import { FC } from 'react';
+import { aiReportingFilesList, type ReportingFileList } from 'waldur-js-client';
 
 import { formatDateTime } from '@/core/dateUtils';
 import { truncate } from '@/core/utils';
 import { translate } from '@/i18n';
 import { ActionsDropdown } from '@/table/ActionsDropdown';
+import { createFetcher } from '@/table/api';
 import Table from '@/table/Table';
 import { Column } from '@/table/types';
 import { useTable } from '@/table/useTable';
@@ -12,10 +14,6 @@ import { useTable } from '@/table/useTable';
 import { AIReportingNav } from './AIReportingNav';
 import { DownloadFileButton } from './DownloadFileButton';
 import { ReportingFileDeleteAction } from './ReportingFileDeleteAction';
-import {
-  fetchReportingFiles,
-  ReportingFileListItem,
-} from './reportingFilesApi';
 import { openReportingSession } from './session';
 import { getAIReportingFileRetentionDays } from './utils';
 
@@ -25,12 +23,12 @@ export const AIReportingFilesPage: FC = () => {
   const router = useRouter();
   const retentionDays = getAIReportingFileRetentionDays();
 
-  const tableProps = useTable<ReportingFileListItem>({
+  const tableProps = useTable<ReportingFileList>({
     table: 'aiReportingFiles',
-    fetchData: fetchReportingFiles,
+    fetchData: createFetcher(aiReportingFilesList),
   });
 
-  const columns: Column<ReportingFileListItem>[] = [
+  const columns: Column<ReportingFileList>[] = [
     {
       title: translate('Name'),
       render: ({ row }) => row.name,
@@ -81,7 +79,7 @@ export const AIReportingFilesPage: FC = () => {
               'Files are deleted automatically after a while - delete one sooner here if you no longer need it.',
             )}
       </p>
-      <Table<ReportingFileListItem>
+      <Table<ReportingFileList>
         {...tableProps}
         columns={columns}
         title={translate('Files')}

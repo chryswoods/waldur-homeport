@@ -11,7 +11,6 @@ import { openReportingSession } from './session';
 
 vi.mock('./AIReportingNav', () => ({ AIReportingNav: () => null }));
 vi.mock('./session', () => ({ openReportingSession: vi.fn() }));
-vi.mock('./reportingFilesApi', () => ({ fetchReportingFiles: vi.fn() }));
 
 // Table is stubbed out - this tests the page's wiring, not Table itself.
 let tableRenderProps: any;

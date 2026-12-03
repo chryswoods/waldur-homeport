@@ -1,16 +1,15 @@
 import { EChartsOption } from 'echarts';
 import { DateTime } from 'luxon';
 import { FC, useCallback, useMemo } from 'react';
+import type { UsageStatsDaily } from 'waldur-js-client';
 
 import { ChartCard } from '@/core/ChartCard';
 import { EChart } from '@/core/EChart';
 import { getCategoricalColors } from '@/dashboard/chartColors';
 import { translate } from '@/i18n';
 
-import { DailyUsage } from './usageStatsApi';
-
 interface UsageDailyChartProps {
-  daily: DailyUsage[];
+  daily: UsageStatsDaily[];
 }
 
 export const UsageDailyChart: FC<UsageDailyChartProps> = ({ daily }) => {

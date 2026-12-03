@@ -1,9 +1,9 @@
 import { FileIcon } from '@phosphor-icons/react';
 import { FC } from 'react';
+import type { ReportingFile } from 'waldur-js-client';
 
 import { translate } from '@/i18n';
 
-import { ReportingFile } from './aiReportingApi';
 import { DownloadFileButton } from './DownloadFileButton';
 import { useAuthenticatedBlobUrl } from './useAuthenticatedBlobUrl';
 

@@ -1,4 +1,5 @@
 import { FC, useCallback } from 'react';
+import type { UsageStatsByUser } from 'waldur-js-client';
 
 import { formatUsageValue } from '@/core/formatNumber';
 import { translate } from '@/i18n';
@@ -6,10 +7,8 @@ import Table from '@/table/Table';
 import { Column } from '@/table/types';
 import { useTable } from '@/table/useTable';
 
-import { UserUsage } from './usageStatsApi';
-
 interface UsageByUserTableProps {
-  byUser: UserUsage[];
+  byUser: UsageStatsByUser[];
   days: number;
 }
 
@@ -24,14 +23,14 @@ export const UsageByUserTable: FC<UsageByUserTableProps> = ({
     [byUser],
   );
 
-  const tableProps = useTable<UserUsage>({
+  const tableProps = useTable<UsageStatsByUser>({
     table: 'aiReportingUsageByUser',
     fetchData,
     // The table caches by key, not by fetchData, so the period must be in it.
     filter: { days },
   });
 
-  const columns: Column<UserUsage>[] = [
+  const columns: Column<UsageStatsByUser>[] = [
     {
       title: translate('User'),
       render: ({ row }) =>
@@ -67,7 +66,7 @@ export const UsageByUserTable: FC<UsageByUserTableProps> = ({
   ];
 
   return (
-    <Table<UserUsage>
+    <Table<UsageStatsByUser>
       {...tableProps}
       title={translate('Usage by user')}
       columns={columns}

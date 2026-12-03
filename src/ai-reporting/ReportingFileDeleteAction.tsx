@@ -1,16 +1,14 @@
 import { FC } from 'react';
+import type { ReportingFileList } from 'waldur-js-client';
 
 import { translate } from '@/i18n';
 import { useManagedMutation } from '@/modal/useManagedMutation';
 import { RemovalActionItem } from '@/resource/actions/RemovalActionItem';
 
-import {
-  deleteReportingFile,
-  ReportingFileListItem,
-} from './reportingFilesApi';
+import { deleteReportingFile } from './reportingFilesApi';
 
 interface ReportingFileDeleteActionProps {
-  row: ReportingFileListItem;
+  row: ReportingFileList;
   refetch: () => void | Promise<void>;
 }
 
