@@ -31,7 +31,7 @@ import { CallActions } from './CallActions';
 import { CallUpdateHero } from './CallUpdateHero';
 import { COISettingsSection } from './coi-settings/COISettingsSection';
 import { CallResourceTemplates } from './configuration/CallResourceTemplates';
-import { GeneralConfigurationSection } from './configuration/GeneralConfigurationSection';
+import { GeneralConfigurationTab } from './configuration/GeneralConfigurationTab';
 import { ProposalFieldsSection } from './configuration/ProposalFieldsSection';
 import { CallDocumentsSection } from './documents/CallDocumentsSection';
 import { CallEligibilitySection } from './eligibility/CallEligibilitySection';
@@ -85,7 +85,7 @@ const Body = ({ call, refetch, loading }) => {
             {
               key: 'general-config',
               title: translate('General configuration'),
-              component: GeneralConfigurationSection,
+              component: GeneralConfigurationTab,
             },
             {
               key: 'proposal-fields',

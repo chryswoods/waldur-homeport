@@ -257,10 +257,12 @@ export interface PercentagePattern {
   maximums: number[];
 }
 
-/** Why a percentage pattern cannot be applied, or undefined. */
-export const patternError = (
+/**
+ * Why a percentage pattern is not a valid shape, or undefined: the rules that
+ * hold wherever it is used, a call's default included.
+ */
+export const patternShapeError = (
   pattern: PercentagePattern,
-  window: { start: string | null; end: string | null },
 ): string | undefined => {
   const { count, minimums, maximums } = pattern;
   if (!Number.isInteger(count) || count < 1 || count > MAX_PATTERN_PERIODS) {
@@ -291,6 +293,17 @@ export const patternError = (
   ) {
     return translate('A minimum is more than its maximum.');
   }
+  return undefined;
+};
+
+/** Why a percentage pattern cannot be applied to an award, or undefined. */
+export const patternError = (
+  pattern: PercentagePattern,
+  window: { start: string | null; end: string | null },
+): string | undefined => {
+  const shape = patternShapeError(pattern);
+  if (shape) return shape;
+  const { count } = pattern;
   if (!window.start || !window.end) {
     return translate('The award has no end date to divide up to.');
   }
