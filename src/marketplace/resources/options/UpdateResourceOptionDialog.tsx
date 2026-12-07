@@ -7,6 +7,8 @@ import {
 } from 'waldur-js-client';
 import { Offering } from 'waldur-js-client';
 
+import { AlertItem } from 'waldur-ui';
+
 import { getErrorBody } from '@/core/ErrorMessageFormatter';
 import { translate } from '@/i18n';
 import { getDerivedLimitInputs } from '@/marketplace/common/derivedLimits';
@@ -14,6 +16,8 @@ import { splitOptionErrors } from '@/marketplace/common/optionErrors';
 import { OptionsForm } from '@/marketplace/common/OptionsForm';
 import { ActionDialogFinal } from '@/modal/ActionDialogFinal';
 import { useManagedMutation } from '@/modal/useManagedMutation';
+import { useRaiseBlocked } from '@/openportal/allocation-blocks/blockControl';
+import { OPENPORTAL_REMOTE_PLUGIN } from '@/openportal-remote/constants';
 
 import { FormulaChangePreview } from './FormulaChangePreview';
 
@@ -32,6 +36,14 @@ export const UpdateResourceOptionDialog: FC<UpdateResourceOptionDialogProps> = (
   const { name, ...option } = props.resolve.option;
   const isFormula = option.type === 'component_formula';
   const offering = props.resolve.offering;
+  // Under block control, an award no block holds may only lower its
+  // allocation (staff are exempt, and never blocked here).
+  const raiseBlocked = useRaiseBlocked(props.resolve.resource);
+  const capped =
+    raiseBlocked &&
+    offering?.type === OPENPORTAL_REMOTE_PLUGIN &&
+    name === 'allocation';
+  const current = Number(props.resolve.resource?.options?.[name]) || 0;
   const options = useMemo(() => {
     return {
       // The card only offers options that are visible for the resource's
@@ -102,6 +114,18 @@ export const UpdateResourceOptionDialog: FC<UpdateResourceOptionDialogProps> = (
 
   return (
     <Form
+      validate={(values: any) =>
+        capped && Number(values.attributes?.[name]) > current
+          ? {
+              attributes: {
+                [name]: translate(
+                  'Without an allocation block, this allocation can be lowered but not raised above {current}.',
+                  { current },
+                ),
+              },
+            }
+          : {}
+      }
       onSubmit={async (values) => {
         try {
           await updateMutation.mutateAsync(values);
@@ -132,6 +156,17 @@ export const UpdateResourceOptionDialog: FC<UpdateResourceOptionDialogProps> = (
         >
           {name ? (
             <>
+              {capped && (
+                <AlertItem
+                  variant="warning"
+                  className="mb-4"
+                  title={translate('No allocation block covers this award')}
+                  body={translate(
+                    'Its organisation allocates only within its allocation blocks, so this allocation can be lowered but not raised. Ask your allocator if it needs more.',
+                  )}
+                  data-testid="allocation-raise-blocked"
+                />
+              )}
               <OptionsForm options={options} />
               {isFormula ? (
                 <FormulaChangePreview

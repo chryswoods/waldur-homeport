@@ -5,6 +5,7 @@ import { marketplaceResourcesUpdateOptions } from 'waldur-js-client';
 
 import { loadData } from '@/marketplace/resources/change-limits/utils';
 import { useModal } from '@/modal/actions';
+import { useRaiseBlocked } from '@/openportal/allocation-blocks/blockControl';
 import { useNotify } from '@/store/notify';
 import { renderWithProviders } from '@/test/harness';
 
@@ -23,11 +24,45 @@ vi.mock('@/marketplace/orders/actions/selectors', async (importOriginal) => {
   return { ...actual, checkOrderCanBeApproved: vi.fn().mockReturnValue(true) };
 });
 
+vi.mock('@/openportal/allocation-blocks/blockControl', () => ({
+  useRaiseBlocked: vi.fn().mockReturnValue(false),
+}));
+
 const renderDialog = (props) => {
   return renderWithProviders(<UpdateResourceOptionDialog {...props} />);
 };
 
 describe('UpdateResourceOptionDialog', () => {
+  it('lets an allocation no block holds be lowered but not raised', async () => {
+    vi.mocked(useRaiseBlocked).mockReturnValue(true);
+    const user = userEvent.setup();
+    renderDialog({
+      resolve: {
+        resource: { uuid: 'res-1', options: { allocation: 1000 } } as any,
+        offering: {
+          uuid: 'off-1',
+          type: 'Marketplace.OpenPortalRemote',
+        } as any,
+        option: {
+          name: 'allocation',
+          label: 'Allocation',
+          type: 'integer',
+        } as any,
+      },
+    });
+    expect(screen.getByTestId('allocation-raise-blocked')).toBeInTheDocument();
+    const input = screen.getByDisplayValue('1000');
+    await user.clear(input);
+    await user.type(input, '1500');
+    await user.tab();
+    expect(
+      await screen.findByText(
+        'Without an allocation block, this allocation can be lowered but not raised above 1000.',
+      ),
+    ).toBeInTheDocument();
+    vi.mocked(useRaiseBlocked).mockReturnValue(false);
+  });
+
   it('renders dialog correctly and displays option field with initial value', () => {
     const resolve = {
       resource: { uuid: 'res-1', options: { storage: 100 } } as any,

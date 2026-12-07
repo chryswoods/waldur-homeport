@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { useForm } from 'react-final-form';
+import { useForm, useFormState } from 'react-final-form';
 
 import { getLatinNameValidators } from '@/core/validators';
 import { translate } from '@/i18n';
@@ -11,6 +11,7 @@ import {
   PlanStep,
 } from '@/marketplace/deploy/steps/constants';
 import { OfferingConfigurationFormStep } from '@/marketplace/deploy/types';
+import { OrderBlockNotice } from '@/openportal/allocation-blocks/blockControl';
 import { FinalConfigurationStep } from '@/openportal/constants';
 
 const deployOfferingSteps: OfferingConfigurationFormStep[] = [
@@ -37,5 +38,18 @@ export const OpenPortalRemoteOrderForm = (props: OrderFormComponentProps) => {
     }
   }, [props.selectedOffering?.name, form]);
 
-  return <BaseDeployPage inputFormSteps={deployOfferingSteps} {...props} />;
+  const { values } = useFormState({ subscription: { values: true } });
+
+  return (
+    <>
+      {/* Under block control, a site without a block has nothing to
+          allocate: said before the order, which the backend would refuse. */}
+      <OrderBlockNotice
+        customer={values.customer}
+        project={values.project}
+        offering={props.selectedOffering}
+      />
+      <BaseDeployPage inputFormSteps={deployOfferingSteps} {...props} />
+    </>
+  );
 };

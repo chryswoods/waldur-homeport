@@ -35,11 +35,13 @@ const getRefusalReason = (error): string | undefined => {
   if (status !== 400) {
     return undefined;
   }
-  const detail = getErrorBody(error)?.detail;
-  if (Array.isArray(detail)) {
-    return detail.join(' ');
+  const body = getErrorBody(error);
+  // An award refused by an allocation block comes back on `allocation`.
+  const reason = body?.detail ?? body?.allocation;
+  if (Array.isArray(reason)) {
+    return reason.join(' ');
   }
-  return typeof detail === 'string' ? detail : undefined;
+  return typeof reason === 'string' ? reason : undefined;
 };
 
 interface CompleteWorkflowStepDialogProps {

@@ -51,6 +51,35 @@ describe('CompleteWorkflowStepDialog', () => {
     ).toBeInTheDocument();
   });
 
+  it("shows an allocation block's refusal of the award", async () => {
+    const reason =
+      'There is no allocation block for HEC-X on Isambard 3 covering 2027-03-01: nothing is available to allocate there.';
+    vi.mocked(proposalProposalsCompleteWorkflowStep).mockImplementation(
+      () =>
+        Promise.reject({
+          allocation: [reason],
+          response: { status: 400 },
+        }) as any,
+    );
+    renderWithProviders(
+      <CompleteWorkflowStepDialog
+        resolve={{
+          proposal: { uuid: 'proposal-1' } as any,
+          step: {
+            uuid: 'step-1',
+            step: 'allocation_decision',
+            step_name: 'Allocation decision',
+          } as any,
+        }}
+      />,
+    );
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('combobox'));
+    await user.click(await screen.findByText('Approved'));
+    await user.click(screen.getByRole('button', { name: /Complete step/ }));
+    expect(await screen.findByText(reason)).toBeInTheDocument();
+  });
+
   describe('at the allocation decision', () => {
     const renderStep = (step: string, decision_held = false) =>
       renderWithProviders(
