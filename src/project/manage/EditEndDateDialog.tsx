@@ -16,6 +16,7 @@ import { Badge, BaseButton, Checkbox } from 'waldur-ui';
 
 import { getAllPages } from '@/core/api';
 import { formatDate, formatISODate, parseDate } from '@/core/dateUtils';
+import { getErrorBody } from '@/core/ErrorMessageFormatter';
 import { LoadingErred } from '@/core/LoadingErred';
 import { LoadingSpinner } from '@/core/LoadingSpinner';
 import { DateGroup, SubmitButton } from '@/form';
@@ -24,6 +25,11 @@ import { NON_TERMINATED_STATES } from '@/marketplace/resources/list/constants';
 import { useModal } from '@/modal/actions';
 import { CloseDialogButton } from '@/modal/CloseDialogButton';
 import { ModalDialog } from '@/modal/ModalDialog';
+import {
+  endDateError,
+  ProjectBlockNote,
+  useProjectDateLimits,
+} from '@/openportal/allocation-blocks/projectDates';
 import { useNotify } from '@/store/notify';
 import { createClientPaginatedFetcher } from '@/table/api';
 import { selectSelectedRows } from '@/table/selectors';
@@ -96,6 +102,9 @@ const FormModalComponent: FC<
   FormRenderProps<FormData, Partial<Project>> & { project: Project }
 > = ({ invalid, handleSubmit, submitting, project }) => {
   const value = useField('end_date');
+  // While an award is in an allocation block, its project's end date is
+  // bounded by the block. Guidance only: the backend has the final say.
+  const { dates, limits } = useProjectDateLimits(project.uuid);
   const valueDate = useMemo(() => {
     if (!value.input?.value) return null;
     return parseDate(value.input.value);
@@ -197,7 +206,7 @@ const FormModalComponent: FC<
             : translate('Some conflicting resources are unselected')
         }
         bodyClassName={
-          adjustModalHeight ? 'd-flex flex-column h-400px' : 'h-200px'
+          adjustModalHeight ? 'd-flex flex-column h-400px' : 'min-h-200px'
         }
         footer={
           <>
@@ -235,6 +244,8 @@ const FormModalComponent: FC<
             name="end_date"
             spaceless
             minDate={minEndDate}
+            maxDate={limits.maxEnd ?? undefined}
+            validate={(date) => endDateError(date, limits)}
             description={
               <span className="text-gray-700">
                 {translate(
@@ -243,6 +254,8 @@ const FormModalComponent: FC<
               </span>
             }
           />
+
+          <ProjectBlockNote dates={dates} className="mt-4" />
 
           {isFetching ? (
             <LoadingSpinner />
@@ -411,6 +424,9 @@ export const EditEndDateDialog = ({
         closeDialog();
       } catch (e) {
         showErrorResponse(e, translate('Project could not be updated.'));
+        // An allocation block's refusal, say, beside the field.
+        const reason = getErrorBody(e)?.[resolve.name];
+        if (reason) return { [resolve.name]: [reason].flat().join(' ') };
       }
     },
     [resolve, resources, selectedResources],

@@ -33,6 +33,7 @@ import { AggregateLimitWidget } from '@/marketplace/aggregate-limits/AggregateLi
 import { UsageViewsSection } from '@/marketplace/aggregate-limits/usage-views/UsageViewsSection';
 import { NON_TERMINATED_STATES } from '@/marketplace/resources/list/constants';
 import { useModal } from '@/modal/actions';
+import { ProjectAllocationBlocks } from '@/openportal/allocation-blocks/projectDates';
 import { useAwardPace } from '@/openportal/award-pace/useAwardPace';
 import { canChangeMembership } from '@/openportal/awardPolicy';
 import { MonthlyUsageChart } from '@/openportal/consumption/MonthlyUsageChart';
@@ -327,6 +328,10 @@ export const ProjectDashboard: FunctionComponent<{}> = () => {
   return (
     <>
       <ProjectFeedbackCard project={project} />
+      <ProjectAllocationBlocks
+        projectUuid={project.uuid}
+        customerUuid={project.customer_uuid}
+      />
       {shouldShowLimitBasedResources && (
         <ProjectLimitUsageBasedResources
           showCost={!shouldConcealPrices && showBillingInfo}

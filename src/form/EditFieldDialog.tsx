@@ -3,6 +3,7 @@ import { get, set } from 'lodash-es';
 import { useMemo } from 'react';
 import { Field, Form } from 'react-final-form';
 
+import { getErrorBody } from '@/core/ErrorMessageFormatter';
 import { SubmitButton } from '@/form';
 import { translate } from '@/i18n';
 import { useModal } from '@/modal/actions';
@@ -10,6 +11,16 @@ import { CloseDialogButton } from '@/modal/CloseDialogButton';
 import { ModalDialog } from '@/modal/ModalDialog';
 
 import { FieldEditButtonProps } from './FieldEditButton.types';
+
+/**
+ * The backend's refusal of this one field, as the form's error for it, or
+ * undefined. `name` may be a path ("service_attributes.backend_url"): the
+ * refusal sits at the same path in the response.
+ */
+export const fieldRefusal = (error: unknown, name: string) => {
+  const reason = get(getErrorBody(error), name);
+  return reason ? { value: [reason].flat().join(' ') } : undefined;
+};
 
 export const EditFieldDialog = (props: { resolve: FieldEditButtonProps }) => {
   const { closeDialog } = useModal();
@@ -47,8 +58,9 @@ export const EditFieldDialog = (props: { resolve: FieldEditButtonProps }) => {
           })
           // The callback (a mutation) surfaces its own error notification and
           // rejects on failure; keep the dialog open and swallow the rejection
-          // so it doesn't bubble up as an unhandled promise rejection.
-          .catch(() => {})
+          // so it doesn't bubble up as an unhandled promise rejection. A
+          // refusal of this field in particular is shown beside it as well.
+          .catch((error) => fieldRefusal(error, props.resolve.name))
       }
       render={({ handleSubmit, submitting, invalid, dirty }) => (
         <form onSubmit={handleSubmit}>

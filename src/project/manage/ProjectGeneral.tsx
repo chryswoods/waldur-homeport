@@ -16,6 +16,12 @@ import {
 import FormTable from '@/form/FormTable';
 import { translate } from '@/i18n';
 import { useModal } from '@/modal/actions';
+import {
+  laterDate,
+  ProjectBlockNote,
+  startDateError,
+  useProjectDateLimits,
+} from '@/openportal/allocation-blocks/projectDates';
 import { PermissionEnum } from '@/permissions/enums';
 import { hasPermission } from '@/permissions/hasPermission';
 import { useNotify } from '@/store/notify';
@@ -37,6 +43,8 @@ export const ProjectGeneral: React.FC<ProjectGeneralProps> = ({ project }) => {
   const setProject = useSetProject();
   const { openDialog } = useModal();
   const { showErrorResponse } = useNotify();
+  // An award in an allocation block bounds its project's dates.
+  const { dates, limits } = useProjectDateLimits(project.uuid);
 
   // Mirrors the backend, which guards writes to end_date with PROJECT.DELETE on
   // the customer. Gating on is_staff hid the edit from organization owners, who
@@ -65,6 +73,7 @@ export const ProjectGeneral: React.FC<ProjectGeneralProps> = ({ project }) => {
       <ProjectAvatar project={project} />
 
       <FormTable.Card title={translate('Details')} className="card-bordered">
+        <ProjectBlockNote dates={dates} className="mb-5" />
         <FormTable>
           <StringEditField
             name="name"
@@ -105,7 +114,9 @@ export const ProjectGeneral: React.FC<ProjectGeneralProps> = ({ project }) => {
                 ? parseDate(project.start_date) < parseDate(null)
                 : false
             }
-            minDate={DateTime.now().toISO()}
+            minDate={laterDate(DateTime.now().toISODate(), limits.minStart)}
+            maxDate={limits.maxStart ?? undefined}
+            validate={(value) => startDateError(value, limits)}
           />
 
           <FormTable.Item
