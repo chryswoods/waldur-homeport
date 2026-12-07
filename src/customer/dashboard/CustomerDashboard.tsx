@@ -5,6 +5,7 @@ import { customersStatsRetrieve } from 'waldur-js-client';
 
 import { Switch } from 'waldur-ui';
 
+import { ENV } from '@/core/config';
 import { SHORT_STALE_TIME } from '@/core/constants';
 import { COMMON_WIDGET_HEIGHT } from '@/dashboard/constants';
 import { isFeatureVisible } from '@/features/connect';
@@ -15,6 +16,7 @@ import {
   UsageViewsSection,
   hasVisibleUsageViews,
 } from '@/marketplace/aggregate-limits/usage-views/UsageViewsSection';
+import { AllocationBlocksSection } from '@/openportal/allocation-blocks/AllocationBlocksSection';
 import { ProjectsList } from '@/project/ProjectsList';
 import { useUser, useCustomer } from '@/workspace/hooks';
 import {
@@ -181,6 +183,11 @@ export const CustomerDashboard: FunctionComponent = () => {
           {!openPortalAccountingOnly && Boolean(customer.credit) && (
             <Col md={6} sm={12} className="mb-5" style={COMMON_WIDGET_HEIGHT}>
               <CustomerDashboardCredit customer={customer} />
+            </Col>
+          )}
+          {ENV.plugins.WALDUR_OPENPORTAL?.ENABLED && (
+            <Col xs={12}>
+              <AllocationBlocksSection customerUuid={customer.uuid} />
             </Col>
           )}
           <Col xs={12}>

@@ -143,6 +143,27 @@ export const states: StateDeclaration[] = [
     },
   },
   {
+    name: 'organization-allocation-block',
+    url: 'allocation-blocks/:blockUuid/',
+    parent: 'organization',
+    component: lazyComponent(() =>
+      import('./allocation-blocks/AllocationBlockPage').then((module) => ({
+        default: module.AllocationBlockPage,
+      })),
+    ),
+    data: {
+      breadcrumb: () => translate('Allocation block'),
+      // Reached from a card or a project, with a uuid the tab bar lacks.
+      skipBreadcrumb: true,
+      priority: 108,
+      // Whoever the backend lets list the organisation's blocks.
+      permissions: [
+        canViewOrganisationUsage,
+        () => ENV.plugins.WALDUR_OPENPORTAL?.ENABLED,
+      ],
+    },
+  },
+  {
     name: 'organization-remote-project-detail',
     url: 'remote-projects/:remoteProjectUuid/',
     parent: 'organization',
