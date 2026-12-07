@@ -143,6 +143,26 @@ export const states: StateDeclaration[] = [
     },
   },
   {
+    name: 'organization-allocation-blocks',
+    url: 'allocation-blocks/',
+    parent: 'organization',
+    component: lazyComponent(() =>
+      import('./allocation-blocks/AllocationBlocksTab').then((module) => ({
+        default: module.AllocationBlocksTab,
+      })),
+    ),
+    data: {
+      breadcrumb: () => translate('Allocation blocks'),
+      priority: 108,
+      // Whoever the backend lets list the organisation's blocks; only staff
+      // may change them, which the page decides.
+      permissions: [
+        canViewOrganisationUsage,
+        () => ENV.plugins.WALDUR_OPENPORTAL?.ENABLED,
+      ],
+    },
+  },
+  {
     name: 'organization-allocation-block',
     url: 'allocation-blocks/:blockUuid/',
     parent: 'organization',
