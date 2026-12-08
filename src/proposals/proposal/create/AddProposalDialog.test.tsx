@@ -199,5 +199,56 @@ describe('AddProposalDialog', () => {
         { proposal_uuid: 'new-proposal-uuid' },
       );
     });
+
+    // A bounded offering can't be requested directly: the backend refuses it.
+    describe('where the call bounds what may be requested', () => {
+      const template = (uuid: string) => ({
+        uuid,
+        requested_offering_uuid: 'requested-offering-uuid',
+        option_bounds: { allocation: { default: 10000, min: 1000 } },
+      });
+
+      it('attaches it through its one template', async () => {
+        vi.mocked(proposalProposalsResourcesSet).mockResolvedValue({
+          data: { uuid: 'requested-resource-uuid' },
+        } as any);
+        renderDialog({
+          call: {
+            ...mockCallWithOffering,
+            resource_templates: [template('template-1')],
+          },
+          offering: mockOffering,
+        });
+        await submit();
+
+        await waitFor(() =>
+          expect(proposalProposalsResourcesSet).toHaveBeenCalledWith({
+            path: { uuid: 'new-proposal-uuid' },
+            body: { call_resource_template_uuid: 'template-1' },
+          }),
+        );
+      });
+
+      it('leaves the choice of template to the applicant', async () => {
+        renderDialog({
+          call: {
+            ...mockCallWithOffering,
+            resource_templates: [
+              template('template-1'),
+              template('template-2'),
+            ],
+          },
+          offering: mockOffering,
+        });
+        await submit();
+
+        await waitFor(() =>
+          expect(useNotify().showInfo).toHaveBeenCalledWith(
+            'Choose one of the call’s templates for GPU Cluster in the resource requests step.',
+          ),
+        );
+        expect(proposalProposalsResourcesSet).not.toHaveBeenCalled();
+      });
+    });
   });
 });

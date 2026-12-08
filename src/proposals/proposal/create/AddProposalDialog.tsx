@@ -21,6 +21,7 @@ import {
   getProjectNameRestrictionHint,
 } from '@/project/validators';
 import { EndingField } from '@/proposals/EndingField';
+import { readOptionBounds } from '@/proposals/optionBounds';
 import { usesCallVocabulary } from '@/proposals/presentation';
 import { getProposalProjectName } from '@/proposals/proposalProjectName';
 import { Call } from '@/proposals/types';
@@ -43,7 +44,7 @@ interface AddProposalDialogProps {
 
 export const AddProposalDialog: FC<AddProposalDialogProps> = (props) => {
   const router = useRouter();
-  const { showError, showErrorResponse } = useNotify();
+  const { showError, showErrorResponse, showInfo } = useNotify();
 
   // The call's entry for this offering: it carries the plan and components the
   // amounts are priced against, and the call manager's purchase-order setting.
@@ -63,17 +64,34 @@ export const AddProposalDialog: FC<AddProposalDialogProps> = (props) => {
   // priced row costing zero and counted towards a complete proposal. Starting
   // from the call's own template gives the applicant a figure to adjust rather
   // than an empty one to discover.
+  const offeringTemplates = useMemo(
+    () =>
+      requestedOffering
+        ? (props.resolve.call.resource_templates ?? []).filter(
+            (item) => item.requested_offering_uuid === requestedOffering.uuid,
+          )
+        : [],
+    [props.resolve.call, requestedOffering],
+  );
   const templateLimits = useMemo(() => {
-    if (!requestedOffering) {
-      return undefined;
-    }
-    const template = (props.resolve.call as any).resource_templates?.find(
-      (item) => item.requested_offering_uuid === requestedOffering.uuid,
-    );
+    const template = offeringTemplates[0];
     return template?.limits && Object.keys(template.limits).length
       ? (template.limits as Record<string, number>)
       : undefined;
-  }, [props.resolve.call, requestedOffering]);
+  }, [offeringTemplates]);
+  // Where the call's templates bound what may be asked of this offering, it
+  // can only be requested through one of them: with one, through that; with
+  // several, the applicant picks in the resource requests step.
+  const boundedRoute = useMemo(() => {
+    const bounded = offeringTemplates.some(
+      (template) =>
+        Object.keys(readOptionBounds(template.option_bounds)).length > 0,
+    );
+    if (!bounded) return undefined;
+    return offeringTemplates.length === 1
+      ? { template: offeringTemplates[0] }
+      : { choose: true as const };
+  }, [offeringTemplates]);
 
   // The name is carried into the project created on approval, so it is held to
   // the deployment's project-name pattern — same rule the backend applies in
@@ -111,19 +129,31 @@ export const AddProposalDialog: FC<AddProposalDialogProps> = (props) => {
         if (!requestedOffering) {
           // Don't hand back a proposal named after an offering it lacks.
           showError(attachFailed);
+        } else if (boundedRoute?.choose) {
+          showInfo(
+            translate(
+              'Choose one of the call’s templates for {offering} in the resource requests step.',
+              { offering: offering.name },
+            ),
+          );
         } else {
           try {
             await proposalProposalsResourcesSet({
               path: { uuid: response.data.uuid },
-              body: {
-                requested_offering_uuid: requestedOffering.uuid,
-                attributes: {},
-                // The call's published amounts, else nothing. This dialog only
-                // names the proposal; the amounts and the purchase order are
-                // the resource-request step's job on the proposal page.
-                limits: templateLimits || {},
-                purchase_order_reference: '',
-              },
+              body: boundedRoute?.template
+                ? // The template's own amounts, its bounded options at their
+                  // defaults: the backend fills them in.
+                  { call_resource_template_uuid: boundedRoute.template.uuid }
+                : {
+                    requested_offering_uuid: requestedOffering.uuid,
+                    attributes: {},
+                    // The call's published amounts, else nothing. This dialog
+                    // only names the proposal; the amounts and the purchase
+                    // order are the resource-request step's job on the
+                    // proposal page.
+                    limits: templateLimits || {},
+                    purchase_order_reference: '',
+                  },
             });
           } catch (error) {
             // The backend names the actual constraint; the sentence alone does not.

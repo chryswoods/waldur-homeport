@@ -2,6 +2,7 @@ import { CallResourceTemplate } from 'waldur-js-client';
 
 import { EditModalButton } from '@/core/buttons';
 import { lazyComponent } from '@/core/lazyComponent';
+import { readOptionBounds } from '@/proposals/optionBounds';
 import { Call } from '@/proposals/types';
 
 const ResourceTemplateFormDialog = lazyComponent(() =>
@@ -35,6 +36,7 @@ export const ResourceTemplateEditButton = ({
       description: r.description,
       attributes: r.attributes,
       limits: r.limits,
+      option_bounds: readOptionBounds(r.option_bounds),
     })}
     size="lg"
     formId="CallResourceTemplateForm"

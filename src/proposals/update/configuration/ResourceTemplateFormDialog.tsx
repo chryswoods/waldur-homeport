@@ -8,12 +8,19 @@ import {
   ProviderPlanDetails as Plan,
 } from 'waldur-js-client';
 
+import { getErrorBody } from '@/core/ErrorMessageFormatter';
 import { translate } from '@/i18n';
 import { useModal } from '@/modal/actions';
 import { useManagedMutation } from '@/modal/useManagedMutation';
+import {
+  boundsErrors,
+  boundsFromForm,
+  numericOptions,
+} from '@/proposals/optionBounds';
 import { ResourceRequestWizardFormSecondPage as Step2Plan } from '@/proposals/proposal/create/resource-requests-step/ResourceRequestWizardFormSecondPage';
 import { ResourceRequestWizardFormThirdPage as Step3AdditionalConfig } from '@/proposals/proposal/create/resource-requests-step/ResourceRequestWizardFormThirdPage';
 import { Call } from '@/proposals/types';
+import { useNotify } from '@/store/notify';
 import { ProgressStep, WizardFormContainer } from '@/wizard';
 
 import { Step1General } from './Step1General';
@@ -31,7 +38,26 @@ interface ResourceTemplateFormData {
   plan?: Plan;
   attributes: any;
   limits: any;
+  /** Default, min and max per numeric option, as entered. */
+  option_bounds?: Record<string, Record<string, unknown>>;
+  /** The offering in full, which the plan step loads. */
+  mainOffering?: Offering;
 }
+
+/** The backend's refusal of the bounds, which the bounds section shows as it comes. */
+export const boundsRefusal = (error: unknown): string | undefined => {
+  const refusal = getErrorBody(error)?.option_bounds;
+  if (!refusal) return undefined;
+  const flatten = (value: unknown): string[] =>
+    typeof value === 'string'
+      ? [value]
+      : Array.isArray(value)
+        ? value.flatMap(flatten)
+        : value && typeof value === 'object'
+          ? Object.values(value).flatMap(flatten)
+          : [];
+  return flatten(refusal).join(' ') || undefined;
+};
 
 const WizardForms = [
   Step1General,
@@ -85,6 +111,14 @@ export const ResourceTemplateFormDialog: FC<ResourceTemplateFormDialogProps> = (
         limits: formData.limits || {},
         attributes: formData.attributes || {},
       };
+      // Only once the offering's options are known: without them the bounds
+      // cannot be read against the options, and the stored ones are kept.
+      if (formData.mainOffering) {
+        body.option_bounds = boundsFromForm(
+          formData.option_bounds,
+          numericOptions(formData.mainOffering.options),
+        );
+      }
       if (isEdit) {
         return proposalProtectedCallsResourceTemplatesUpdate({
           path: {
@@ -109,10 +143,27 @@ export const ResourceTemplateFormDialog: FC<ResourceTemplateFormDialogProps> = (
     },
   });
 
+  const { showErrorResponse } = useNotify();
   const submitForm = useCallback(
-    (formData) => submitFormMutation.mutateAsync({ formData }),
-    [submitFormMutation],
+    async (formData: ResourceTemplateFormData) => {
+      try {
+        await submitFormMutation.mutateAsync({ formData });
+      } catch (error) {
+        const refusal = boundsRefusal(error);
+        if (refusal) return { option_bounds: refusal };
+        showErrorResponse(error, translate('Unable to save the template.'));
+      }
+    },
+    [submitFormMutation, showErrorResponse],
   );
+
+  const validate = useCallback((values: ResourceTemplateFormData) => {
+    const errors = boundsErrors(
+      values.option_bounds,
+      numericOptions(values.mainOffering?.options),
+    );
+    return Object.keys(errors).length ? { option_bounds: errors } : {};
+  }, []);
 
   const [mainOffering, setMainOffering] = useState<Offering>(null);
 
@@ -150,6 +201,7 @@ export const ResourceTemplateFormDialog: FC<ResourceTemplateFormDialogProps> = (
       data={{ call: props.resolve.call }}
       modalProps={{ bodyClassName: 'h-500px' }}
       onChange={handleFormChange}
+      validate={validate}
     />
   );
 };
