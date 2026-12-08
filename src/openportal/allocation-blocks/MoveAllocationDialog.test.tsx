@@ -70,22 +70,23 @@ beforeEach(() => {
 
 describe('moving allocation between awards', () => {
   it('moves up to what the first award has not used, to another award', () => {
-    const check = (values, whole = true) =>
-      validateMove(values, AWARDS, 'GPUHr', whole);
-    expect(check({ from: 'r-1', to: 'r-2', amount: 1500 })).toEqual({});
-    expect(check({ from: 'r-1', to: 'r-2', amount: 1501 }).amount).toBe(
+    // A move's form values: from one award to another, with an amount.
+    const check = (
+      [from, into, amount]: [string, string, number],
+      whole = true,
+    ) => validateMove({ from, to: into, amount }, AWARDS, 'GPUHr', whole);
+    expect(check(['r-1', 'r-2', 1500])).toEqual({});
+    expect(check(['r-1', 'r-2', 1501]).amount).toBe(
       'At most 1,500 GPUHr can move: what this award has not used.',
     );
-    expect(check({ from: 'r-1', to: 'r-1', amount: 10 }).to).toBe(
+    expect(check(['r-1', 'r-1', 10]).to).toBe(
       'Choose a different award to move to.',
     );
-    expect(check({ from: 'r-1', to: 'r-2', amount: 0 }).amount).toBe(
+    expect(check(['r-1', 'r-2', 0]).amount).toBe(
       'The amount must be more than 0.',
     );
-    expect(check({ from: 'r-1', to: 'r-2', amount: 10.5 }).amount).toBe(
-      'Enter a whole number.',
-    );
-    expect(check({ from: 'r-1', to: 'r-2', amount: 10.5 }, false)).toEqual({});
+    expect(check(['r-1', 'r-2', 10.5]).amount).toBe('Enter a whole number.');
+    expect(check(['r-1', 'r-2', 10.5], false)).toEqual({});
   });
 
   it('shows both awards before and after, then moves', async () => {
