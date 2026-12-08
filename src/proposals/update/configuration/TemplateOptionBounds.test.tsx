@@ -21,7 +21,10 @@ const OPTIONS = numericOptions({
   },
 });
 
-const renderBounds = (initialValues = {}, onSubmit = vi.fn()) =>
+const renderBounds = (
+  initialValues = {},
+  onSubmit: (values: object) => unknown = vi.fn(),
+) =>
   renderWithProviders(
     <Form
       onSubmit={onSubmit}

@@ -24,7 +24,12 @@ import { Step3DownloadTemplate } from './Step3DownloadTemplate';
 import { Step4UploadFile } from './Step4UploadFile';
 import { Step5PreviewAndImport } from './Step5PreviewAndImport';
 import { ProjectImportFormData } from './types';
-import { cleanObjectEmptyFields, parseProjectsAndResourcesFile } from './utils';
+import {
+  cleanObjectEmptyFields,
+  orderAttributes,
+  orderLimits,
+  parseProjectsAndResourcesFile,
+} from './utils';
 
 import './ProjectImportDialog.scss';
 import '@/wizard/wizard.scss';
@@ -137,6 +142,8 @@ export const ProjectImportDialog: FC<ProjectImportDialogProps> = (props) => {
             .trim();
           const payload = formatOrderForCreate(offering, {
             ...resource,
+            limits: orderLimits(resource.limits, offering),
+            attributes: orderAttributes(resource.attributes, offering),
             project,
             customer,
             offering,

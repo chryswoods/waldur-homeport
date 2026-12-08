@@ -71,6 +71,22 @@ interface IField {
 const cleanHeaderFields = (fields: string[]) =>
   fields.map((field) => field.split('(')[0].trim());
 
+const DATE_FIELDS = ['start_date', 'end_date'];
+
+/**
+ * A date as the file has it, as an ISO date. Spreadsheets rewrite
+ * 2026-12-01 in the user's locale on saving, so a day-first date —
+ * 01/12/2026 or 1.12.2026 — is read too. Anything else is left as it is,
+ * for the preview to flag.
+ */
+export const importDate = (value: unknown) => {
+  if (typeof value !== 'string') return value;
+  const match = /^\s*(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})\s*$/.exec(value);
+  if (!match) return value.trim();
+  const [, day, month, year] = match;
+  return `${year}-${month.padStart(2, '0')}-${day.padStart(2, '0')}`;
+};
+
 const parseValue = (value) => {
   if (['true', 'TRUE'].includes(value)) return true;
   if (['false', 'FALSE'].includes(value)) return false;
@@ -121,7 +137,9 @@ export const parseProjectsAndResourcesFile = (file: File) => {
               uuid: uniqueId(),
             };
             projectFields.forEach(({ field, idx }) => {
-              projectData[field] = parseValue(row[idx]);
+              projectData[field] = DATE_FIELDS.includes(field)
+                ? importDate(row[idx])
+                : parseValue(row[idx]);
             });
             // add customer_uuid if it exists
             const customerIndex = header.indexOf('customer_uuid');
@@ -143,7 +161,9 @@ export const parseProjectsAndResourcesFile = (file: File) => {
                   const limits: Record<string, any> = {};
                   const attributes: Record<string, any> = {};
                   resourceFields.forEach(({ field, idx }) => {
-                    const value = parseValue(resourceRow[idx]);
+                    const value = DATE_FIELDS.includes(field)
+                      ? importDate(resourceRow[idx])
+                      : parseValue(resourceRow[idx]);
                     // Set name, description and end_date
                     if (['name', 'description', 'end_date'].includes(field)) {
                       if (value) {
@@ -183,6 +203,59 @@ export const parseProjectsAndResourcesFile = (file: File) => {
   );
 };
 
+/** The components an order sets an amount of: those billed by limit. */
+const limitComponentTypes = (offering: Offering) =>
+  (offering.components ?? [])
+    .filter((component) => component.billing_type === 'limit')
+    .map((component) => component.type);
+
+/** What the offering's order form asks for, as the order's attributes. */
+const orderOptionKeys = (offering: Offering) =>
+  (offering.options?.order ?? []).filter(
+    (key) => offering.options.options?.[key] && !RESOURCE_FIELDS.includes(key),
+  );
+
+/**
+ * A resource row's limits as an order takes them: only components billed by
+ * limit, and only amounts given. A template could carry a column for a
+ * usage-billed component, and the backend refuses the whole order for it
+ * ("Invalid types: node").
+ */
+export const orderLimits = (
+  limits: Record<string, unknown> | undefined,
+  offering: Offering,
+) => {
+  const types = limitComponentTypes(offering);
+  return Object.fromEntries(
+    Object.entries(limits ?? {}).filter(
+      ([type, value]) =>
+        types.includes(type) && value !== '' && value !== undefined,
+    ),
+  );
+};
+
+/**
+ * A resource row's attributes as an order takes them: numeric options as
+ * numbers, and empty cells left out, so the backend applies its default.
+ */
+export const orderAttributes = (
+  attributes: Record<string, unknown> | undefined,
+  offering: Offering,
+) =>
+  Object.fromEntries(
+    Object.entries(attributes ?? {})
+      .filter(([, value]) => value !== '' && value !== undefined)
+      .map(([key, value]) => {
+        const type = offering.options?.options?.[key]?.type;
+        const number = Number(value);
+        return ['integer', 'money'].includes(type) &&
+          typeof value === 'string' &&
+          Number.isFinite(number)
+          ? [key, number]
+          : [key, value];
+      }),
+  );
+
 /**
  * Generate template data for projects and resources
  */
@@ -219,12 +292,13 @@ export const generateTemplateData = (
     ...RESOURCE_FIELDS,
   ]);
 
-  const allFields = fixedFields
-    .concat(
-      offering.components.map((comp) => comp.type + '_limit'),
-      Object.keys(offering.attributes).map((attr) => attr),
-    )
-    .filter(Boolean);
+  const allFields = uniq(
+    fixedFields.concat(
+      limitComponentTypes(offering).map((type) => type + '_limit'),
+      Object.keys(offering.attributes ?? {}),
+      orderOptionKeys(offering),
+    ),
+  ).filter(Boolean);
 
   const createRow = (type, overrides = {}) => {
     const rules = FIELD_RULES[type];
@@ -247,6 +321,9 @@ export const generateTemplateData = (
         if (field === 'plan_name')
           return offering.plans?.[0]?.name || 'Sample Plan';
         if (field.endsWith('_limit')) return '1';
+        if (orderOptionKeys(offering).includes(field)) {
+          return offering.options.options[field].default ?? '';
+        }
         if (
           offering.attributes &&
           Object.keys(offering.attributes).includes(field)
@@ -257,6 +334,7 @@ export const generateTemplateData = (
 
       if (type === 'project') {
         if (field.endsWith('_limit')) return '';
+        if (orderOptionKeys(offering).includes(field)) return '';
         if (
           offering.attributes &&
           Object.keys(offering.attributes).includes(field)

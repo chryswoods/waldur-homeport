@@ -1,6 +1,7 @@
 import { CheckCircleIcon, CubeIcon, QuestionIcon } from '@phosphor-icons/react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { FORM_ERROR } from 'final-form';
+import { isEqual } from 'lodash-es';
 import { FC, useEffect, useMemo } from 'react';
 import { Col, Row } from 'react-bootstrap';
 import { Field as FormField, Form } from 'react-final-form';
@@ -281,7 +282,7 @@ export const ResourceRequestTemplates: FC<ResourceRequestTemplatesProps> = ({
     refetchOnWindowFocus: false,
     staleTime: SHORT_STALE_TIME,
   });
-  const initialResources = data ?? [];
+  const initialResources = useMemo(() => data ?? [], [data]);
   const queryClient = useQueryClient();
 
   // Keep the parent form's `resources_init` — which gates this step's completion
@@ -467,6 +468,9 @@ export const ResourceRequestTemplates: FC<ResourceRequestTemplatesProps> = ({
     <Form<AmountValues>
       onSubmit={submit}
       initialValues={initialAmounts}
+      // Compared by value: a fresh but equal object must not reset amounts
+      // the applicant has typed.
+      initialValuesEqual={isEqual}
       subscription={{ invalid: true, submitError: true, values: true }}
       render={({ handleSubmit, invalid, submitError, values }) => {
         const changedCount = changedTemplateRequests(
