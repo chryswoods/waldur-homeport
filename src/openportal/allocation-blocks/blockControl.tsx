@@ -7,14 +7,17 @@ import { AlertItem } from 'waldur-ui';
 import { ENV } from '@/core/config';
 import { formatDate } from '@/core/dateUtils';
 import { translate } from '@/i18n';
+import { inUnits } from '@/openportal/spend-profile/spendBar';
 import { todayUtc } from '@/openportal/spendProfile';
 import { useUser } from '@/workspace/hooks';
 
 import {
   ALLOCATION_BLOCKS_KEY,
+  allocationBlockSummaryQuery,
   allocationBlocksQuery,
   projectAllocationDatesQuery,
 } from './api';
+import { blockDates } from './blocks';
 import { laterDate } from './projectDates';
 
 /*
@@ -55,8 +58,8 @@ export const newAwardJoinDate = (
   today: string = todayUtc(),
 ) => laterDate(today, projectStart?.slice(0, 10) ?? null);
 
-/** Whether a block of the organisation on this site covers the date. */
-export const useSiteCovered = (
+/** The organisation's block on this site covering the date, once known. */
+export const useCoveringBlock = (
   customerUuid: string | undefined,
   offeringUuid: string | undefined,
   date: string,
@@ -70,15 +73,16 @@ export const useSiteCovered = (
       }).then((response) => response.data ?? []),
     enabled: enabled && Boolean(customerUuid && offeringUuid),
   });
-  if (!enabled) return true;
-  if (!data) return true;
-  return data.some((block) => sameUuid(block.offering, offeringUuid));
+  return {
+    loaded: data !== undefined,
+    block: data?.find((block) => sameUuid(block.offering, offeringUuid)),
+  };
 };
 
 /**
- * On the order page for an OpenPortal-Remote site: says when the chosen
- * organisation has no block on it for the date the award would join, so
- * nothing could be allocated.
+ * On the order page for an OpenPortal-Remote site: what is left to allocate
+ * in the block the award would join, or, under block control, that no block
+ * covers it so nothing could be allocated.
  */
 export const OrderBlockNotice: FC<{
   customer?: { uuid: string; name?: string };
@@ -87,13 +91,38 @@ export const OrderBlockNotice: FC<{
 }> = ({ customer, project, offering }) => {
   const controlled = useUnderBlockControl(customer?.uuid);
   const joined = newAwardJoinDate(project?.start_date);
-  const covered = useSiteCovered(
+  const { block, loaded } = useCoveringBlock(
     customer?.uuid,
     offering?.uuid,
     joined,
-    controlled,
+    openPortalOn(),
   );
-  if (!controlled || covered) return null;
+  const { data: summary } = useQuery({
+    ...allocationBlockSummaryQuery(block?.uuid),
+    enabled: Boolean(block),
+  });
+  if (block) {
+    if (!summary) return null;
+    return (
+      <AlertItem
+        variant="info"
+        className="mb-5"
+        title={translate('{left} left to allocate', {
+          left: inUnits(Math.max(0, summary.unallocated), summary.units),
+        })}
+        body={translate(
+          "In allocation block '{name}' on {site} ({dates}), which this award would join. An allocation above that will be refused.",
+          {
+            name: block.name,
+            site: block.offering_name,
+            dates: blockDates(block),
+          },
+        )}
+        data-testid="order-block-hint"
+      />
+    );
+  }
+  if (!controlled || !loaded) return null;
   return (
     <AlertItem
       variant="warning"

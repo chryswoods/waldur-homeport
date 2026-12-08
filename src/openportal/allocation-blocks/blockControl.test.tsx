@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   openportalAllocationBlocksList,
   openportalAllocationBlocksProjectDatesRetrieve,
+  openportalAllocationBlocksSummaryRetrieve,
 } from 'waldur-js-client';
 
 import { ENV } from '@/core/config';
@@ -17,6 +18,13 @@ import {
 } from './blockControl';
 
 const BLOCK = { uuid: 'b-1', offering: 'site-1' };
+const FULL_BLOCK = {
+  ...BLOCK,
+  name: 'Winter',
+  offering_name: 'Isambard-AI',
+  start_date: '2099-01-01',
+  end_date: '2099-12-31',
+};
 const CUSTOMER = { uuid: 'c-1', name: 'HEC-X' };
 const PROJECT = { start_date: '2099-03-01' };
 
@@ -60,21 +68,27 @@ describe('ordering a site under block control', () => {
     });
   });
 
-  it('says nothing on a covered site, without blocks, or to staff', async () => {
-    blocks([BLOCK], [BLOCK]);
-    const covered = renderWithProviders(
+  it('says what is left in the block a covered site would join', async () => {
+    blocks([BLOCK], [FULL_BLOCK]);
+    vi.mocked(openportalAllocationBlocksSummaryRetrieve).mockResolvedValue({
+      data: { units: 'GPUHr', unallocated: 3000 },
+    } as any);
+    renderWithProviders(
       <OrderBlockNotice
         customer={CUSTOMER}
         project={PROJECT}
         offering={{ uuid: 'site-1' }}
       />,
     );
-    await waitFor(() =>
-      expect(openportalAllocationBlocksList).toHaveBeenCalledTimes(2),
+    const hint = await screen.findByTestId('order-block-hint');
+    expect(hint).toHaveTextContent('3,000 GPUHr left to allocate');
+    expect(hint).toHaveTextContent(
+      `In allocation block 'Winter' on Isambard-AI (${formatDate('2099-01-01')} – ${formatDate('2099-12-30')})`,
     );
-    expect(covered.container).toBeEmptyDOMElement();
-    covered.unmount();
+    expect(screen.queryByTestId('order-block-notice')).not.toBeInTheDocument();
+  });
 
+  it('warns nobody where blocks do not apply', async () => {
     blocks([], []);
     const free = renderWithProviders(
       <OrderBlockNotice
@@ -84,13 +98,16 @@ describe('ordering a site under block control', () => {
       />,
     );
     await waitFor(() =>
-      expect(openportalAllocationBlocksList).toHaveBeenCalledTimes(3),
+      expect(openportalAllocationBlocksList).toHaveBeenCalledTimes(2),
     );
     expect(free.container).toBeEmptyDOMElement();
     free.unmount();
 
+    // Staff are exempt: no warning, though a site without a block has none
+    // to hint at either.
     vi.clearAllMocks();
     vi.mocked(useUser).mockReturnValue({ is_staff: true } as any);
+    blocks([BLOCK], []);
     const staff = renderWithProviders(
       <OrderBlockNotice
         customer={CUSTOMER}
@@ -98,8 +115,10 @@ describe('ordering a site under block control', () => {
         offering={{ uuid: 'site-2' }}
       />,
     );
+    await waitFor(() =>
+      expect(openportalAllocationBlocksList).toHaveBeenCalledTimes(1),
+    );
     expect(staff.container).toBeEmptyDOMElement();
-    expect(openportalAllocationBlocksList).not.toHaveBeenCalled();
   });
 });
 

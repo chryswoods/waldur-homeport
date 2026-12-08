@@ -1,7 +1,9 @@
+import { ArrowsDownUpIcon } from '@phosphor-icons/react';
 import { useQuery } from '@tanstack/react-query';
 import { useCurrentStateAndParams } from '@uirouter/react';
 import { FC, useMemo } from 'react';
 import {
+  type AllocationBlock,
   type AllocationBlockAward,
   type AllocationBlockSummary,
   openportalAllocationBlocksRetrieve,
@@ -13,12 +15,17 @@ import { LoadingErred } from '@/core/LoadingErred';
 import { LoadingSpinner } from '@/core/LoadingSpinner';
 import { Panel } from '@/core/Panel';
 import { translate } from '@/i18n';
+import { canUpdateResourceOptions } from '@/marketplace/resources/options/permissions';
+import { useModal } from '@/modal/actions';
 import { useTitle } from '@/navigation/title';
 import { inUnits } from '@/openportal/spend-profile/spendBar';
+import { ActionItem } from '@/resource/actions/ActionItem';
+import { ActionsDropdown } from '@/table/ActionsDropdown';
 import Table from '@/table/Table';
 import { Column } from '@/table/types';
 import { useTable } from '@/table/useTable';
 import { renderFieldOrDash } from '@/table/utils';
+import { useUser } from '@/workspace/hooks';
 
 import {
   BlockFigures,
@@ -27,6 +34,7 @@ import {
   BlockUsageBar,
 } from './AllocationBlockCard';
 import { ALLOCATION_BLOCKS_KEY, allocationBlockSummaryQuery } from './api';
+import { ChangeAllocationDialog } from './ChangeAllocationDialog';
 
 /** A removed award stays in its block: what it used still counts. */
 export const isRemoved = (award: Pick<AllocationBlockAward, 'state'>) =>
@@ -108,12 +116,37 @@ export const awardColumns = (
       ]),
 ];
 
+const ChangeAllocationAction: FC<{
+  award: AllocationBlockAward;
+  summary: AllocationBlockSummary;
+  block: AllocationBlock;
+}> = ({ award, summary, block }) => {
+  const { openDialog } = useModal();
+  return (
+    <ActionItem
+      title={translate('Change allocation')}
+      iconNode={<ArrowsDownUpIcon weight="bold" />}
+      action={() =>
+        openDialog(ChangeAllocationDialog, {
+          resolve: {
+            award,
+            units: summary.units,
+            unallocated: summary.unallocated,
+            blockName: block.name,
+          },
+        })
+      }
+    />
+  );
+};
+
 const AwardsTable: FC<{
   awards: AllocationBlockAward[];
   units: string;
   removed: boolean;
   table: string;
-}> = ({ awards, units, removed, table }) => {
+  rowActions?: (props: { row: AllocationBlockAward }) => JSX.Element;
+}> = ({ awards, units, removed, table, rowActions }) => {
   const tableProps = useTable<AllocationBlockAward>({
     table,
     fetchData: () =>
@@ -124,6 +157,7 @@ const AwardsTable: FC<{
       {...tableProps}
       columns={awardColumns(units, removed)}
       rowClass={() => (removed ? 'text-muted' : '')}
+      rowActions={rowActions}
       verboseName={translate('awards')}
       hideTitle
       hasActionBar={false}
@@ -136,8 +170,21 @@ const AwardsTable: FC<{
 /** The block's awards: the live ones, then those removed from the site. */
 export const BlockAwards: FC<{
   summary: AllocationBlockSummary;
+  block: AllocationBlock;
   scope: string;
-}> = ({ summary, scope }) => {
+}> = ({ summary, block, scope }) => {
+  const user = useUser();
+  // Changing an award's allocation is changing its options: for those the
+  // backend lets do that on the award's project or organisation, and staff.
+  const canChange = (award: AllocationBlockAward) =>
+    canUpdateResourceOptions(user, {
+      project_uuid: award.project_uuid,
+      customer_uuid: block.customer,
+      // Not in the block's summary: the provider's own rights, and a site
+      // that applies option changes by order, are left to the backend.
+      provider_uuid: undefined,
+      offering_plugin_options: undefined,
+    });
   const [live, removed] = useMemo(
     () => [
       summary.awards.filter((award) => !isRemoved(award)),
@@ -155,6 +202,20 @@ export const BlockAwards: FC<{
           units={summary.units}
           removed={false}
           table={`allocation-block-awards-${scope}`}
+          rowActions={
+            live.some(canChange)
+              ? ({ row }) =>
+                  canChange(row) ? (
+                    <ActionsDropdown row={row}>
+                      <ChangeAllocationAction
+                        award={row}
+                        summary={summary}
+                        block={block}
+                      />
+                    </ActionsDropdown>
+                  ) : null
+              : undefined
+          }
         />
       </Panel>
       {removed.length > 0 && (
@@ -211,7 +272,11 @@ export const AllocationBlockPage: FC = () => {
         <BlockUsageBar summary={summary.data} />
         <BlockPace summary={summary.data} />
       </Panel>
-      <BlockAwards summary={summary.data} scope={blockUuid} />
+      <BlockAwards
+        summary={summary.data}
+        block={block.data}
+        scope={blockUuid}
+      />
     </>
   );
 };
