@@ -5,7 +5,7 @@ import { proposalPublicCallsRetrieve } from 'waldur-js-client';
 import { AccordionCard } from 'waldur-ui';
 
 import { ReadOnlyFormControl } from '@/form/ReadOnlyFormControl';
-import { BaseTextField } from '@/form/TextField';
+import { ReadOnlyText } from '@/form/ReadOnlyText';
 import { domainText, translate } from '@/i18n';
 import { publicCallKey } from '@/proposals/callQueries';
 import { Proposal, ProposalReview } from '@/proposals/types';
@@ -63,7 +63,9 @@ export const ProjectDetailsSummary: FC<ProjectDetailsSummaryProps> = ({
         proposal={proposal}
         onAddCommentClick={onAddCommentClick}
         reviews={reviews}
-      />
+      >
+        {(props) => <ReadOnlyText value={props.value} />}
+      </CommentSection>
 
       {shouldRenderField(
         fieldStates,
@@ -78,7 +80,9 @@ export const ProjectDetailsSummary: FC<ProjectDetailsSummaryProps> = ({
           onAddCommentClick={onAddCommentClick}
           reviews={reviews}
           proposal={proposal}
-        />
+        >
+          {(props) => <ReadOnlyText value={props.value} />}
+        </CommentSection>
       )}
 
       {shouldRenderField(fieldStates, 'description', proposal.description) && (
@@ -93,9 +97,7 @@ export const ProjectDetailsSummary: FC<ProjectDetailsSummaryProps> = ({
           reviews={reviews}
           proposal={proposal}
         >
-          {(props) => (
-            <BaseTextField solid value={props.value} readOnly disabled />
-          )}
+          {(props) => <ReadOnlyText value={props.value} />}
         </CommentSection>
       )}
 

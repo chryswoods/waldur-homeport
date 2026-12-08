@@ -1,9 +1,11 @@
+import { FieldValidator } from 'final-form';
 import { useMemo } from 'react';
 import { Field } from 'react-final-form';
 
 import { AccordionCard } from 'waldur-ui';
 
 import { isEmpty } from '@/core/utils';
+import { validateMaxLength } from '@/core/validators';
 import { StringGroup, TextGroup } from '@/form';
 import { FormGroup } from '@/form';
 import { domainText, translate } from '@/i18n';
@@ -18,9 +20,29 @@ import {
   getTrackedFields,
   isFieldRequired,
   isFieldVisible,
+  PROPOSAL_DESCRIPTION_MAX_LENGTH,
+  PROPOSAL_NAME_MAX_LENGTH,
+  PROPOSAL_SUMMARY_MAX_LENGTH,
 } from './proposalFields';
 import { StepHeaderContent } from './StepHeaderContent';
 import { UploadDocumentationFiles } from './UploadDocumentationFiles';
+
+// Module-level so each field keeps one validator across renders: a new
+// function each render re-registers the field and re-validates.
+//
+// A value stored over its limit before the limit existed is accepted as
+// long as it is left as it was loaded, and its counter stays grey; only an
+// edited value has to fit. Typing also stops at the limit, so these refuse a
+// value only if that stop were taken away. (As upstream's, #591.)
+const withinLimit =
+  (max: number): FieldValidator<string> =>
+  (value, _allValues, meta) =>
+    meta?.initial !== undefined && value === meta.initial
+      ? undefined
+      : validateMaxLength(max)(value);
+const validateName = withinLimit(PROPOSAL_NAME_MAX_LENGTH);
+const validateSummary = withinLimit(PROPOSAL_SUMMARY_MAX_LENGTH);
+const validateDescription = withinLimit(PROPOSAL_DESCRIPTION_MAX_LENGTH);
 
 export const ProjectDetailsStep = (props: VStepperFormStepProps) => {
   const reviews: ProposalReview[] = props.params?.reviews;
@@ -76,6 +98,8 @@ export const ProjectDetailsStep = (props: VStepperFormStepProps) => {
         name="name"
         placeholder={translate('Enter a name...')}
         label={domainText('proposal.title', translate('Name'))}
+        maxCharacters={PROPOSAL_NAME_MAX_LENGTH}
+        validate={validateName}
         required
       />
       <FieldReviewComments
@@ -87,7 +111,8 @@ export const ProjectDetailsStep = (props: VStepperFormStepProps) => {
           <TextGroup
             name="project_summary"
             placeholder={translate('Enter a summary...')}
-            maxLength={1000}
+            maxCharacters={PROPOSAL_SUMMARY_MAX_LENGTH}
+            validate={validateSummary}
             label={domainText('proposal.summary', translate('Summary'))}
             required={isFieldRequired(fieldStates, 'project_summary')}
           />
@@ -102,7 +127,8 @@ export const ProjectDetailsStep = (props: VStepperFormStepProps) => {
           <TextGroup
             name="description"
             placeholder={translate('Enter a description...')}
-            maxLength={1000}
+            maxCharacters={PROPOSAL_DESCRIPTION_MAX_LENGTH}
+            validate={validateDescription}
             label={translate('Description')}
             required={isFieldRequired(fieldStates, 'description')}
           />

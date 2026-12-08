@@ -1,7 +1,7 @@
 import { FC, useMemo } from 'react';
 import { Form } from 'react-final-form';
 
-import { required } from '@/core/validators';
+import { required, validateMaxLength } from '@/core/validators';
 import { SubmitButton, TextGroup } from '@/form';
 import { translate } from '@/i18n';
 import { CloseDialogButton } from '@/modal/CloseDialogButton';
@@ -14,6 +14,11 @@ interface CommentFormDialogProps {
 interface FormData {
   comment: string;
 }
+
+/** The review's comment fields hold 255 characters each. */
+export const REVIEW_COMMENT_MAX_LENGTH = 255;
+const validateComment = (value: string) =>
+  required(value) ?? validateMaxLength(REVIEW_COMMENT_MAX_LENGTH)(value);
 
 export const CommentFormDialog: FC<CommentFormDialogProps> = (props) => {
   const initialValues = useMemo(
@@ -62,7 +67,8 @@ export const CommentFormDialog: FC<CommentFormDialogProps> = (props) => {
                 placeholder={translate('Enter a comment...')}
                 name="comment"
                 required
-                validate={required}
+                validate={validateComment}
+                maxCharacters={REVIEW_COMMENT_MAX_LENGTH}
                 hideLabel
                 spaceless
                 disabled={submitting}

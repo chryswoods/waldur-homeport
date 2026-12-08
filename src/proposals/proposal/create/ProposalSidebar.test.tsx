@@ -37,6 +37,23 @@ const renderSidebar = (canSubmitProposal?: boolean, managerName?: string) =>
   );
 
 describe('ProposalSidebar', () => {
+  it('blocks Submit while a field is over its character limit, and says so', () => {
+    renderWithProviders(
+      <ProposalSidebar
+        steps={[]}
+        completedSteps={[]}
+        saveAsDraft={vi.fn()}
+        editable
+        canSubmitProposal
+        hasValidationErrors
+      />,
+    );
+    expect(screen.getByRole('button', { name: 'Submit' })).toBeDisabled();
+    expect(screen.getByTestId('submit-errors')).toHaveTextContent(
+      'Shorten the fields that are over their character limit.',
+    );
+  });
+
   it('offers Submit to whoever may submit the proposal', () => {
     renderSidebar(true);
     expect(screen.getByRole('button', { name: 'Submit' })).toBeInTheDocument();

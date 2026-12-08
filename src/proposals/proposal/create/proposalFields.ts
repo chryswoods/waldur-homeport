@@ -83,3 +83,12 @@ export const shouldRenderField = (
   }
   return Array.isArray(value) ? value.length > 0 : Boolean(value);
 };
+
+/**
+ * Mirror the backend: NAME_LENGTH (NameMixin), DESCRIPTION_LENGTH
+ * (waldur_core.core.models) is the description column's size, and
+ * PROJECT_SUMMARY_LENGTH the summary's, as upstream sets it (#591).
+ */
+export const PROPOSAL_NAME_MAX_LENGTH = 150;
+export const PROPOSAL_DESCRIPTION_MAX_LENGTH = 4096;
+export const PROPOSAL_SUMMARY_MAX_LENGTH = 1000;

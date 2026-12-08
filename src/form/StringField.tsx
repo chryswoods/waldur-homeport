@@ -3,6 +3,8 @@ import { FC, ReactNode } from 'react';
 import { Form, FormControlProps, InputGroup } from 'react-bootstrap';
 import { FieldRenderProps } from 'react-final-form';
 
+import { CharacterCount } from './CharacterCount';
+
 // ── Base (Pure UI) ──────────────────────────────────────
 
 export interface BaseStringFieldProps extends FormControlProps {
@@ -43,13 +45,31 @@ export interface StringFieldProps extends Omit<
 > {
   input: FieldRenderProps<any>['input'];
   meta: FieldRenderProps<any>['meta'];
+  /** Shows `n / max` under the control and stops typing at the limit, as
+   * TextField does. */
+  maxCharacters?: number;
 }
 
-export const StringField: FC<StringFieldProps> = ({ input, meta, ...rest }) => (
-  <BaseStringField
-    isInvalid={meta.touched && meta.error}
-    {...rest}
-    {...input}
-    onChange={(e) => input.onChange(e.target.value)}
-  />
+export const StringField: FC<StringFieldProps> = ({
+  input,
+  meta,
+  maxCharacters,
+  ...rest
+}) => (
+  <>
+    <BaseStringField
+      isInvalid={meta.touched && meta.error}
+      maxLength={maxCharacters}
+      {...rest}
+      {...input}
+      onChange={(e) => input.onChange(e.target.value)}
+    />
+    {maxCharacters !== undefined && (
+      <CharacterCount
+        value={input.value}
+        max={maxCharacters}
+        pristine={meta.pristine}
+      />
+    )}
+  </>
 );

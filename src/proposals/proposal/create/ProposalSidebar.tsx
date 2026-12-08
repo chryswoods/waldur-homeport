@@ -43,6 +43,10 @@ interface CompletionPageSidebarProps extends SidebarProps {
   missingForms?: string[];
   /** Whether the call asks for extra forms at all. */
   hasForms?: boolean;
+  /** A field holds a value its validator refuses (a title, summary or
+   * description over its limit). handleSubmit would only mark the fields and
+   * stop; the button says so instead. As upstream's (#591). */
+  hasValidationErrors?: boolean;
 }
 
 export const ProposalSidebar = (props: CompletionPageSidebarProps) => {
@@ -78,11 +82,17 @@ export const ProposalSidebar = (props: CompletionPageSidebarProps) => {
         }),
       );
     }
+    if (props.hasValidationErrors) {
+      reasons.push(
+        translate('Shorten the fields that are over their character limit.'),
+      );
+    }
     if (serverRefusal) {
       reasons.push(serverRefusal);
     }
     return reasons.length ? reasons : undefined;
   }, [
+    props.hasValidationErrors,
     hasIncompleteSteps,
     incompleteRequiredSteps,
     hasMissingForms,
@@ -128,6 +138,7 @@ export const ProposalSidebar = (props: CompletionPageSidebarProps) => {
                 props.isSaving ||
                 hasIncompleteSteps ||
                 hasMissingForms ||
+                props.hasValidationErrors ||
                 Boolean(serverRefusal)
               }
               errors={submitErrors}
