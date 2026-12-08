@@ -1,4 +1,4 @@
-import { ArrowsDownUpIcon } from '@phosphor-icons/react';
+import { ArrowsDownUpIcon, ArrowsLeftRightIcon } from '@phosphor-icons/react';
 import { useQuery } from '@tanstack/react-query';
 import { useCurrentStateAndParams } from '@uirouter/react';
 import { FC, useMemo } from 'react';
@@ -8,6 +8,8 @@ import {
   type AllocationBlockSummary,
   openportalAllocationBlocksRetrieve,
 } from 'waldur-js-client';
+
+import { BaseButton } from 'waldur-ui';
 
 import { formatDate } from '@/core/dateUtils';
 import { Link } from '@/core/Link';
@@ -35,6 +37,7 @@ import {
 } from './AllocationBlockCard';
 import { ALLOCATION_BLOCKS_KEY, allocationBlockSummaryQuery } from './api';
 import { ChangeAllocationDialog } from './ChangeAllocationDialog';
+import { MoveAllocationDialog } from './MoveAllocationDialog';
 
 /** A removed award stays in its block: what it used still counts. */
 export const isRemoved = (award: Pick<AllocationBlockAward, 'state'>) =>
@@ -140,6 +143,24 @@ const ChangeAllocationAction: FC<{
   );
 };
 
+const openMove = (
+  openDialog,
+  block: AllocationBlock,
+  summary: AllocationBlockSummary,
+  awards: AllocationBlockAward[],
+  from?: string,
+) =>
+  openDialog(MoveAllocationDialog, {
+    resolve: {
+      blockUuid: block.uuid,
+      blockName: block.name,
+      offeringUuid: block.offering,
+      units: summary.units,
+      awards,
+      from,
+    },
+  });
+
 const AwardsTable: FC<{
   awards: AllocationBlockAward[];
   units: string;
@@ -193,9 +214,28 @@ export const BlockAwards: FC<{
     [summary.awards],
   );
   const key = JSON.stringify(summary.awards);
+  const { openDialog } = useModal();
+  // Moving needs two live awards the user may change, as the backend does.
+  const movable = live.filter(canChange);
+  const canMove = movable.length >= 2;
   return (
     <>
-      <Panel title={translate('Awards')} cardBordered className="mb-5">
+      <Panel
+        title={translate('Awards')}
+        cardBordered
+        className="mb-5"
+        actions={
+          canMove ? (
+            <BaseButton
+              variant="tertiary"
+              size="sm"
+              iconNode={<ArrowsLeftRightIcon weight="bold" />}
+              label={translate('Move allocation')}
+              onClick={() => openMove(openDialog, block, summary, movable)}
+            />
+          ) : null
+        }
+      >
         <AwardsTable
           key={`live-${key}`}
           awards={live}
@@ -212,6 +252,21 @@ export const BlockAwards: FC<{
                         summary={summary}
                         block={block}
                       />
+                      {canMove && (
+                        <ActionItem
+                          title={translate('Move allocation…')}
+                          iconNode={<ArrowsLeftRightIcon weight="bold" />}
+                          action={() =>
+                            openMove(
+                              openDialog,
+                              block,
+                              summary,
+                              movable,
+                              row.resource_uuid,
+                            )
+                          }
+                        />
+                      )}
                     </ActionsDropdown>
                   ) : null
               : undefined
