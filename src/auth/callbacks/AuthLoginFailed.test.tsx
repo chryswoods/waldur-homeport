@@ -42,4 +42,22 @@ describe('AuthLoginFailed', () => {
     render(<AuthLoginFailed />);
     expect(screen.queryByTestId('login-failed-message')).toBeNull();
   });
+
+  // A crafted link could carry its own label, or utility classes to cover
+  // the page: neither markdown nor HTML is interpreted.
+  it('shows markdown and HTML as text, and a link only as its own address', () => {
+    getQueryStringMock.mockReturnValue(
+      `message=${encodeURIComponent(
+        'Sign in again at [the portal](https://evil.example/login) <a class="fixed inset-0" href="https://evil.example/">here</a>',
+      )}`,
+    );
+    render(<AuthLoginFailed />);
+    const message = screen.getByTestId('login-failed-message');
+    expect(message).toHaveTextContent('[the portal](');
+    expect(message).toHaveTextContent('<a class="fixed inset-0"');
+    for (const link of screen.getAllByRole('link')) {
+      expect(link).toHaveTextContent(link.getAttribute('href'));
+      expect(link.hasAttribute('class')).toBe(false);
+    }
+  });
 });
