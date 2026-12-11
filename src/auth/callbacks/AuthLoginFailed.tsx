@@ -1,13 +1,13 @@
 import Qs from 'qs';
 import { FunctionComponent, ReactNode, useMemo } from 'react';
 
+import { ENV } from '@/core/config';
 import { Link } from '@/core/Link';
 import { getQueryString } from '@/core/utils';
 import { translate } from '@/i18n';
 
-// The text helpers below are ported from upstream (2090d2545). Upstream's
-// backend now sends a failure code rather than text; until ours does, the
-// message read from the URL is shown as text only.
+// Ported from upstream (2090d2545): the backend sends a failure code, and the
+// message shown is chosen here.
 const URL_PATTERN = /https?:\/\/[^\s<>"'`]+/gi;
 const BIDI_CONTROLS = /[\u200E\u200F\u202A-\u202E\u2066-\u2069]/g;
 const TRAILING = new Set(['.', ',', ';', ':', '!', '?', '…', '。', '）']);
@@ -95,31 +95,74 @@ export const linkifyMessage = (message: string): ReactNode[] => {
   return parts;
 };
 
+/**
+ * The backend sends a failure code, never text: a message read from the URL
+ * would let anyone show their own words, and a link, on the portal's domain.
+ * Only the two OIDC block messages are operator-written, and they come from
+ * the public configuration rather than the URL.
+ */
+export const getLoginFailureMessage = (code: unknown): string => {
+  const core = ENV.plugins?.WALDUR_CORE;
+  switch (code) {
+    case 'saml2_denied':
+      return translate(
+        'Authentication request has been denied by identity provider. Please check your credentials.',
+      );
+    case 'saml2_invalid_response':
+    case 'saml2_empty_response':
+    case 'saml2_no_assertion':
+      return translate(
+        "The identity provider's response could not be processed. Please try again or contact support.",
+      );
+    case 'saml2_rejected':
+    case 'saml2_failed':
+      return translate('SAML2 authentication failed.');
+    case 'oidc_invalid_state':
+      return translate(
+        'This sign-in has expired or was already used. Please sign in again.',
+      );
+    case 'oidc_blocked':
+      return (
+        core?.OIDC_BLOCKED_LOGIN_RESPONSE_MESSAGE ||
+        translate('Access to this deployment is restricted.')
+      );
+    case 'oidc_uninvited':
+      return (
+        core?.OIDC_BLOCK_CREATION_OF_UNINVITED_USERS_RESPONSE_MESSAGE ||
+        translate('Account creation is blocked for uninvited users.')
+      );
+    case 'oidc_email_missing':
+      return translate(
+        'User email is not provided. Account creation is blocked.',
+      );
+    case 'oidc_email_not_trusted':
+      return translate(
+        'This sign-in cannot be completed for this email address. Please contact support.',
+      );
+    default:
+      return translate('Sign-in could not be completed. Please try again.');
+  }
+};
+
 export const AuthLoginFailed: FunctionComponent = () => {
-  const message = Qs.parse(getQueryString())?.message;
-  // The query string is attacker-controllable and Qs.parse can yield arrays or
-  // objects, so only a plain string is shown, and only as text: no markdown or
-  // HTML, so a link cannot carry its own label or cover the page.
+  const code = Qs.parse(getQueryString())?.code;
+  // Bare URLs in the configured OIDC messages are linked, as their settings'
+  // help text promises; the built-in messages contain none.
   const content = useMemo(
-    () =>
-      typeof message === 'string'
-        ? linkifyMessage(normalizeMessage(message))
-        : null,
-    [message],
+    () => linkifyMessage(normalizeMessage(getLoginFailureMessage(code))),
+    [code],
   );
 
   return (
     <div className="middle-box text-center">
       <h3 className="app-title centered">{translate('Login failed')}</h3>
-      {content?.length ? (
-        <p
-          className="mt-3"
-          style={{ whiteSpace: 'pre-line' }}
-          data-testid="login-failed-message"
-        >
-          {content}
-        </p>
-      ) : null}
+      <p
+        className="mt-3"
+        style={{ whiteSpace: 'pre-line' }}
+        data-testid="login-failed-message"
+      >
+        {content}
+      </p>
       <p className="mt-3">
         <Link state="login"> &lt; {translate('Back to login')} </Link>
       </p>
